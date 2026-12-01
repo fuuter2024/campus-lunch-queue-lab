@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校园午餐实验台 · 错峰与选窗</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --card: #ffffff;
+  --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --good: #006300; --bad: #b3261e;
+  --g1: #2a78d6; --g2: #eb6834; --g3: #1baf7a; --g4: #eda100; --g5: #e87ba4; --g6: #008300;
+  --base: #52514e; --plan: #6250d6; --cap: #d03b3b;
+  --st-green: #0ca30c; --st-yellow: #fab219; --st-red: #d03b3b; --st-sold: #898781;
+  --input: #f3f2ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --card: #161615;
+    --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+    --good: #0ca30c; --bad: #e66767;
+    --g1: #3987e5; --g2: #d95926; --g3: #199e70; --g4: #c98500; --g5: #d55181; --g6: #008300;
+    --base: #c3c2b7; --plan: #9085e9; --cap: #e66767;
+    --input: #232321;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Segoe UI", sans-serif; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 16px; margin: 0; display: flex; align-items: baseline; gap: 8px; }
+h2 .tag { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--ink); color: var(--page); font-size: 13px; }
+h3 { font-size: 13px; margin: 14px 0 6px; color: var(--ink2); font-weight: 600; }
+.sub { color: var(--ink2); font-size: 13px; }
+.muted { color: var(--muted); font-size: 12px; }
+header { padding: 16px 20px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.layout { display: grid; grid-template-columns: minmax(380px, 440px) 1fr; gap: 16px; padding: 8px 20px 24px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
+.card > .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+
+/* 表单 */
+.row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.row label { color: var(--ink2); }
+input[type=number], input[type=text] { width: 64px; padding: 4px 6px; border: 1px solid var(--ring); border-radius: 6px; background: var(--input); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+input[type=text] { width: 72px; }
+input[type=range] { flex: 1; min-width: 120px; accent-color: var(--plan); }
+button { font: inherit; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--ring); background: var(--input); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--ink); color: var(--page); border-color: var(--ink); }
+button:disabled { opacity: .45; cursor: default; }
+.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 5px 10px; }
+.seg button.on { background: var(--ink); color: var(--page); }
+.switch { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: var(--plan); }
+.off { opacity: .45; pointer-events: none; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.num, th.num { text-align: right; }
+.grades td { padding: 3px 4px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--ink2); font-size: 13px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.fact { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 8px; }
+.fact b { display: block; font-size: 16px; }
+.fact span { font-size: 12px; color: var(--muted); }
+.note { background: var(--surface); border-left: 3px solid var(--cap); padding: 6px 10px; border-radius: 4px; font-size: 13px; color: var(--ink2); margin: 8px 0; }
+
+/* 图表 */
+.chart { width: 100%; position: relative; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .ax { stroke: var(--axis); }
+.chart .gl { stroke: var(--grid); }
+.chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart text.lab { fill: var(--ink2); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); margin: 4px 0; }
+.legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.legend i.box { height: 10px; width: 10px; border-radius: 3px; }
+.tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 8px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); white-space: nowrap; display: none; z-index: 5; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .mt .bars { display: none; } .mt td:first-child { min-width: 7em; } }
+
+/* 结果 */
+.headline { font-size: 18px; font-weight: 700; margin: 2px 0 8px; }
+.mt td { padding: 6px 6px; }
+.mt .bars { width: 34%; }
+.bar { height: 6px; border-radius: 0 3px 3px 0; margin: 2px 0; }
+.bar.b { background: var(--base); }
+.bar.p { background: var(--plan); }
+.delta.good { color: var(--good); font-weight: 600; }
+.delta.bad { color: var(--bad); font-weight: 600; }
+.assume input { width: 46px; }
+
+/* 动画 */
+.stage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
+.canteen { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 8px; }
+.canteen .title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.canteen canvas { width: 100%; display: block; margin-top: 6px; }
+.live { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+.live div { font-size: 11px; color: var(--muted); }
+.live b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.clock { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; min-width: 120px; }
+.progress { color: var(--muted); font-size: 12px; }
+
+/* E 策略研究 */
+.studies { padding: 0 20px 32px; }
+.studies > .card > .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.studies .wide { grid-column: 1 / -1; }
+@media (max-width: 1000px) { .studies > .card > .grid { grid-template-columns: 1fr; } }
+.study { border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; background: var(--surface); min-width: 0; }
+.study h4 { margin: 0 0 4px; font-size: 15px; }
+.links { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; font-size: 12px; color: var(--muted); align-items: center; }
+.chip { border: 1px solid var(--ring); border-radius: 999px; padding: 1px 8px; color: var(--ink2); background: var(--card); text-decoration: none; }
+a.chip:hover { border-color: var(--plan); }
+.finding { border-left: 3px solid var(--good); background: var(--card); padding: 8px 10px; border-radius: 4px; margin: 6px 0 10px; }
+.finding.warn { border-left-color: var(--cap); }
+.alloc td, .alloc th { padding: 6px 6px; vertical-align: top; }
+.alloc tr.best td { font-weight: 600; }
+.alloc { min-width: 720px; }
+.star { color: var(--good); }
+select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--ring); background: var(--input); color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>校园午餐排队实验台</h1>
+  <div class="sub">研究两件事：年级错峰下课、门口的选窗提示屏，能让大家少排多久队。所有数字均为模拟，不是学校实测。等待从进场排队开始，错峰前不计入。</div>
+</header>
+
+<div class="layout">
+  <!-- 左栏：A 基础条件、B 方案 -->
+  <div class="col">
+    <section class="card" id="cardA">
+      <div class="head"><h2><span class="tag">A</span>基础条件</h2><button id="resetBtn">恢复默认</button></div>
+      <h3>年级和人数</h3>
+      <table class="grades"><thead><tr><th>年级</th><th class="num">人数</th><th></th></tr></thead><tbody id="gradeRows"></tbody></table>
+      <div class="row"><button id="addGrade">加一个年级</button><span class="muted">放饭顺序按表里从上到下</span></div>
+      <div class="facts">
+        <div class="fact"><b id="fTotal">-</b><span>吃午饭总人数</span></div>
+        <div class="fact"><b id="fCap">-</b><span>8 个窗口每分钟约能打</span></div>
+        <div class="fact"><b id="fPeak">-</b><span>一起下课时最挤那分钟进门</span></div>
+      </div>
+
+      <h3>人流量：所有年级一起下课</h3>
+      <div class="legend" id="legA"></div>
+      <div class="chart" id="chartA"></div>
+      <div class="muted">柱子是每分钟进门的人数，红线是 8 个窗口每分钟能打完的人数。柱子高过红线，多出来的人就只能排队。</div>
+
+      <h3>窗口、首选倾向与备餐分布</h3>
+      <div class="row"><label>总备餐</label><input id="mealTotal" type="number" min="1" step="1">份</div>
+<div class="muted">设置相对权重，自动折算为百分比；首选是模拟假设，不是学校调查。</div>
+<div class="row"><label>首选权重</label><label>A<input style="width:50px" type="number" id="taste0" min="1" max="100"></label><label>B<input style="width:50px" type="number" id="taste1" min="1" max="100"></label><label>C<input style="width:50px" type="number" id="taste2" min="1" max="100"></label><label>D<input style="width:50px" type="number" id="taste3" min="1" max="100"></label></div>
+<div class="row"><label>备餐权重</label><label>A<input style="width:50px" type="number" id="stock0" min="1" max="100"></label><label>B<input style="width:50px" type="number" id="stock1" min="1" max="100"></label><label>C<input style="width:50px" type="number" id="stock2" min="1" max="100"></label><label>D<input style="width:50px" type="number" id="stock3" min="1" max="100"></label></div>
+<table><thead><tr><th>套餐</th><th>窗口</th><th class="num">想吃的人约占</th><th class="num">备餐份数</th></tr></thead><tbody id="mealRows"></tbody></table>
+      <div class="row"><label>每人打饭约</label><input type="number" id="serveFast" min="1" step="1"><label>到</label><input type="number" id="serveSlow" min="1" step="1"><label>秒</label></div>
+
+      <h3>下课后多久到食堂</h3>
+      <div class="row"><label>最快</label><input type="number" id="arriveFirst" min="0" step="1"><label>分钟，多数人在第</label><input type="number" id="arrivePeak" min="0" step="1"><label>分钟，最晚</label><input type="number" id="arriveLast" min="1" step="1"><label>分钟</label></div>
+      <div class="row"><label>拖堂、有事晚到的</label><input type="number" id="lateShare" min="0" max="100" step="1"><label>%，最晚</label><input type="number" id="lateLast" min="1" step="1"><label>分钟</label></div>
+
+      <h3>午休时间</h3>
+      <div class="row"><label>从第一个年级下课起，午休共</label><input type="number" id="lunchMinutes" min="10" step="1"><label>分钟，吃饭至少要</label><input type="number" id="eatMinutes" min="1" step="1"><label>分钟</label></div>
+
+      <details>
+        <summary>更多参数</summary>
+        <div class="row"><label>打饭卡顿（分菜、换餐盘）的概率</label><input type="number" id="stuckPct" min="0" max="100" step="1"><label>%，多花</label><input type="number" id="stuckExtraMin" min="0"><label>到</label><input type="number" id="stuckExtraMax" min="0"><label>秒</label></div>
+        <div class="row"><label>凭感觉排队时：为了吃最想吃的，愿意多排</label><input type="number" id="switchCost" min="0" step="1"><label>人</label></div>
+        <div class="row"><label>卖光后走到别的窗口要</label><input type="number" id="walkSeconds" min="0" step="1"><label>秒</label></div>
+        <div class="row"><label>结果取几天平均</label><input type="number" id="days" min="1" max="100" step="1"><label>天</label></div>
+      </details>
+    </section>
+
+    <section class="card" id="cardB">
+      <div class="head"><h2><span class="tag">B</span>要改变的条件（方案）</h2></div>
+      <label class="switch"><input type="checkbox" id="stagger">年级错峰下课</label>
+      <div id="staggerBox">
+        <div class="row"><label>每个年级比上一个晚</label><input type="range" id="gapRange" min="0" max="20" step="1"><input type="number" id="gap" min="0" max="40" step="1"><label>分钟</label></div>
+      </div>
+      <h3 id="titleB">人流量：错峰下课后</h3>
+      <div class="legend" id="legB"></div>
+      <div class="chart" id="chartB"></div>
+      <div class="muted" id="noteB"></div>
+
+      <label class="switch" style="margin-top:14px"><input type="checkbox" id="helper">门口装选窗提示屏（小助手）</label>
+      <div id="helperBox">
+        <div class="row"><label>看屏并照着选的同学</label><input type="range" id="followRange" min="0" max="100" step="5"><input type="number" id="followRate" min="0" max="100" step="5"><label>%</label></div>
+        <div class="row"><label>屏幕每</label><input type="number" id="refreshSeconds" min="1" step="1"><label>秒刷新一次</label></div>
+        <div class="row"><label>看屏时，为了吃最想吃的，愿意多等</label><input type="number" id="tasteCostSeconds" min="0" step="10"><label>秒</label></div>
+        <div class="muted">屏上每个窗口亮灯：<span style="color:var(--st-green)">●</span> 绿灯放心排，<span style="color:var(--st-yellow)">●</span> 黄灯慢或份数偏少，<span style="color:var(--st-red)">●</span> 红灯排到可能卖光。看屏的同学避开红灯，在预计等待短、口味合适的窗口里挑。</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 右栏：C 结果、D 对比 -->
+  <div class="col">
+    <section class="card" id="cardC">
+      <div class="head"><h2><span class="tag">C</span>调整后的结果</h2><span class="progress" id="progC"></span></div>
+      <div class="headline" id="headline">正在计算…</div>
+      <div class="legend"><span><i style="background:var(--base)"></i>现状：一起下课、凭感觉排队</span><span><i style="background:var(--plan)"></i><span id="planName">方案</span></span></div>
+      <table class="mt"><thead><tr><th>指标</th><th class="num">现状</th><th class="num">方案</th><th class="num">变化</th><th class="bars"></th></tr></thead><tbody id="metricRows"></tbody></table>
+      <div class="muted assume">剩饭是估算：没吃到最想吃的同学，假设平均剩下 <input type="number" id="leftoverShare" min="0" max="100" step="5"> % 的饭，一份饭约 <input type="number" id="portionGrams" min="50" step="10"> 克。以后可以用食堂称的剩饭重量来校准。</div>
+
+      <h3>每个年级的情况（方案）</h3>
+      <table><thead><tr><th>年级</th><th class="num">人均排队（分钟）</th><th class="num">平均能吃饭的时间（分钟）</th><th class="num">吃饭时间不够（人）</th></tr></thead><tbody id="gradeResult"></tbody></table>
+
+      <h3>错开几分钟最好？</h3>
+      <div class="sub" id="bestLine">正在试 0 到 20 分钟…</div>
+    </section>
+
+    <section class="card" id="cardD">
+      <div class="head"><h2><span class="tag">D</span>两种排队状态同屏对比</h2><span class="muted">同一天、同一群同学，分别进两个食堂</span></div>
+      <div class="controls">
+        <button class="primary" id="playBtn">播放</button>
+        <div class="seg" id="speedSeg"><button data-s="5">5×</button><button data-s="15">15×</button><button data-s="30" class="on">30×</button><button data-s="60">60×</button></div>
+        <span class="clock" id="clock">第 0 分 0 秒</span>
+        <button id="restartBtn">从头开始</button>
+        <button id="dayBtn">换一天</button>
+      </div>
+      <div class="stage">
+        <div class="canteen"><div class="title"><i class="dot" style="background:var(--base)"></i>现状：一起下课 · 凭感觉排队</div><canvas id="cvBase" height="260"></canvas><div class="live" id="liveBase"></div></div>
+        <div class="canteen"><div class="title"><i class="dot" style="background:var(--plan)"></i><span id="planTitle">方案</span></div><canvas id="cvPlan" height="260"></canvas><div class="live" id="livePlan"></div></div>
+      </div>
+      <div class="legend" id="legD" style="margin-top:8px"></div>
+      <h3>两个食堂一共有多少人在排队（多天平均）</h3>
+      <div class="chart" id="queueChart"></div>
+    </section>
+  </div>
+</div>
+
+<div class="studies">
+  <section class="card" id="cardE">
+    <div class="head"><h2><span class="tag">E</span>策略研究结论</h2><span class="muted">每个实验都用 A 栏的基础条件和 B 栏的方案，结果的算法和 C 栏一样。改上面的条件，这里跟着重算。</span></div>
+    <div class="grid">
+      <div class="study" id="study1">
+        <h4>实验一：年级之间错开几分钟最好？</h4>
+        <div class="links">用到 <a class="chip" href="#cardA">A 年级人数、午休时间</a> <a class="chip" href="#cardB">B 错峰、小助手</a> → 看 <a class="chip" href="#cardC">C 人均排队、吃饭时间不够</a></div>
+        <div class="finding" id="find1">正在试 0 到 20 分钟…</div>
+        <div class="two">
+          <div><div class="muted">人均排队（分钟）</div><div class="chart" id="sweepWait"></div></div>
+          <div><div class="muted">吃饭时间不够（人/天）</div><div class="chart" id="sweepShort"></div></div>
+        </div>
+        <div class="row"><button id="applyBest" disabled>把 B 栏改成建议的错开时间</button><span class="muted">每个点是这样错峰时的多天平均；绿色区间是“排队已经很短、吃饭时间也够”的范围。</span></div>
+      </div>
+
+      <div class="study" id="study2">
+        <h4>实验二：总份数不变，四种套餐各备多少份？</h4>
+        <div class="links">用到 <a class="chip" href="#cardA">A 套餐和备餐</a> <a class="chip" href="#cardB">B 方案</a> → 看 <a class="chip" href="#cardC">C 吃到最想吃、估算剩饭</a></div>
+        <div class="muted" id="method2"></div>
+        <div class="finding" id="find2">正在比较…</div>
+        <div style="overflow-x:auto"><table class="alloc"><thead><tr><th>备餐方案</th><th class="num">A / B / C / D 份数</th><th>窗口</th><th class="num">想吃的卖光了<br>人/天</th><th class="num">吃到最想吃<br>%</th><th class="num">估算多剩的饭<br>千克/天</th><th class="num">卖剩的菜<br>份/天</th><th class="num">人均排队<br>分钟</th></tr></thead><tbody id="allocRows"></tbody></table></div>
+        <div class="muted">“卖剩的菜”是打饭结束时锅里剩下的份数；“多剩的饭”是没吃到最想吃的同学盘里剩下的，按 C 栏的假设估算。A 栏的备餐用的是第 2 种分法。</div>
+      </div>
+
+      <div class="study wide" id="study3">
+        <h4>实验三：任意一个条件从小到大试一遍</h4>
+        <div class="links">改 <a class="chip" href="#cardA">A</a> 或 <a class="chip" href="#cardB">B</a> 里的一个条件，其余照上面的设置 → 看 <a class="chip" href="#cardC">C 里任意一项结果</a>，现状和方案各画一条线</div>
+        <div class="row">
+          <label>改变</label><select id="scanParam"></select>
+          <label>从</label><input type="number" id="scanFrom"><label>到</label><input type="number" id="scanTo">
+          <label>分</label><input type="number" id="scanSteps" min="2" max="21" value="6"><label>档，每档</label><input type="number" id="scanDays" min="1" max="50" value="8"><label>天</label>
+          <label>看</label><select id="scanMetric"></select>
+          <button class="primary" id="scanBtn">开始</button><button id="scanCopy" disabled>复制结果（可贴进 Excel）</button><span class="progress" id="scanProg"></span>
+        </div>
+        <div class="finding" id="find3">选好条件后点“开始”。</div>
+        <div class="legend"><span><i style="background:var(--base)"></i>现状：一起下课、凭感觉排队</span><span><i style="background:var(--plan)"></i>方案（B 栏设置）</span></div>
+        <div class="chart" id="scanChart"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+// ===== 食堂排队模拟引擎 v2：按年级进门、可错峰、可用选窗小助手 =====
+// 逐秒模拟。同一天的同一群同学，分别放进"现状"和"方案"两个食堂，比较才公平。
+const MEAL_LETTERS = "ABCD";
+const DEFAULTS = {
+  grades: [{ name: "初一", n: 420 }, { name: "初二", n: 420 }, { name: "初三", n: 410 }],
+  numWindows: 8,                 // 4 种套餐 × 每种 2 个窗口
+  mealShares: [40, 25, 20, 15],  // 四种套餐各占几成（食堂按这个比例备餐，不作为变量）
+  mealTotal: 1250, stockShares:[25,25,25,25],                      // 备餐比人数多几成（%）
+  arriveFirst: 1, arrivePeak: 4, arriveLast: 12, lateShare: 8, lateLast: 25,  // 下课后几分钟到食堂
+  serveFast: 9, serveSlow: 15, stuckChance: 0.08, stuckExtraMin: 15, stuckExtraMax: 30, doubleChance: 0,
+  switchCost: 10, walkSeconds: 20,
+  lunchMinutes: 70, eatMinutes: 20,   // 午休从第一个年级下课算起共几分钟；吃饭至少要几分钟
+  stagger: true, gap: 10,             // 方案：年级之间错开几分钟
+  helper: true, followRate: 70, refreshSeconds: 5, tasteCostSeconds: 60, defaultSpeed: 12, greenMargin: 10, greenWaitMinutes: 5,
+  leftoverShare: 20, portionGrams: 350,   // 估算剩饭：没吃到最想吃的同学平均剩几成、一份饭几克
+  days: 20, seed: 1
+};
+
+function makeRng(seed) {                       // 固定种子的"抽签机"（mulberry32）
+  let a = (Math.imul(seed | 0, 2654435761) + 0x9e3779b9) >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function uniform(r, a, b) { return a + (b - a) * r(); }
+function triangular(r, low, high, mode) {
+  let u = r(), c = high === low ? 0.5 : (mode - low) / (high - low);
+  if (u > c) { u = 1 - u; c = 1 - c; const t = low; low = high; high = t; }
+  return low + (high - low) * Math.sqrt(u * c);
+}
+function shuffle(arr, r) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr;
+}
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+function cleanParams(P0) {
+  const P = Object.assign({}, DEFAULTS, P0);
+  P.grades = (P.grades || []).map(g => ({ name: String(g.name || "年级"), n: Math.max(0, Math.round(+g.n || 0)) })).filter(g => g.n > 0);
+  if (!P.grades.length) P.grades = [{ name: "全校", n: 1 }];
+  P.numWindows = 8;
+  const s = P.mealShares.reduce((a, b) => a + b, 0) || 1;
+  P.mealWeights = P.mealShares.map(x => x / s);
+  P.arriveFirst = Math.max(0, P.arriveFirst);
+  P.arriveLast = Math.max(P.arriveFirst + 1, P.arriveLast);
+  P.arrivePeak = clamp(P.arrivePeak, P.arriveFirst, P.arriveLast);
+  P.lateLast = Math.max(P.arriveLast, P.lateLast);
+  P.lateShare = clamp(P.lateShare, 0, 100);
+  if (P.serveSlow < P.serveFast) { const t = P.serveFast; P.serveFast = P.serveSlow; P.serveSlow = t; }
+  P.serveFast = Math.max(1, P.serveFast);
+  P.gap = Math.max(0, P.gap);
+  P.refreshSeconds = Math.max(1, Math.round(P.refreshSeconds));
+  return P;
+}
+function totalStudents(P) { return P.grades.reduce((a, g) => a + g.n, 0); }
+function avgServe(P) {
+  return (P.serveFast + P.serveSlow) / 2 + P.stuckChance * (P.stuckExtraMin + P.stuckExtraMax) / 2;
+}
+function capacityPerMinute(P) { return P.numWindows * 60 / avgServe(P); }
+// 每种套餐备几份（固定，不作为变量）：总人数 ×(1+富余) × 该套餐比例
+function portionsByMeal(P) {
+  const total=Math.max(1,Math.round(P.mealTotal)),sum=P.stockShares.reduce((a,b)=>a+b,0),ideal=P.stockShares.map(w=>total*w/sum),out=ideal.map(Math.floor);
+  [0,1,2,3].sort((a,b)=>(ideal[b]-out[b])-(ideal[a]-out[a])).slice(0,total-out.reduce((a,b)=>a+b,0)).forEach(i=>out[i]++);return out;
+}
+
+// 生成"今天来吃饭的一群人"：每人属于哪个年级、下课后几秒到、口味、打饭要几秒。
+// alloc 可选：{ portions: [A,B,C,D 各几份], windows: ["A","A",…] }，不给就按默认（按比例备餐、每种 2 个窗口）
+function makeDay(P, seed, alloc) {
+  const r = makeRng(seed);
+  const meals = MEAL_LETTERS.split("");
+  const students = [];
+  P.grades.forEach((g, gi) => {
+    for (let k = 0; k < g.n; k++) {
+      const late = r() < P.lateShare / 100;
+      const minute = late ? uniform(r, P.arriveLast, P.lateLast) : triangular(r, P.arriveFirst, P.arriveLast, P.arrivePeak);
+      let x = r(), first = meals[meals.length - 1];
+      for (let j = 0; j < meals.length; j++) { x -= P.mealWeights[j]; if (x < 0) { first = meals[j]; break; } }
+      const taste = [first].concat(shuffle(meals.filter(m => m !== first), r));
+      const rank = {}; taste.forEach((m, j) => { rank[m] = j; });
+      let serve = uniform(r, P.serveFast, P.serveSlow);
+      if (r() < P.stuckChance) serve += uniform(r, P.stuckExtraMin, P.stuckExtraMax);
+      students.push({ grade: gi, offset: Math.floor(minute * 60), taste, rank, serveTime: serve, double: r() < P.doubleChance, look: r() });
+    }
+  });
+  const portions = alloc ? alloc.portions : portionsByMeal(P), mealLeft = {};
+  const windows = alloc ? alloc.windows.slice() : meals.flatMap(m => [m, m]);
+  meals.forEach((m, j) => { mealLeft[m] = portions[j]; });
+  return { students, windows, mealLeft };
+}
+
+// 某个年级几点下课：错峰时第 i 个年级晚 i×gap 分钟
+function releaseSecond(P, gi, stagger) { return stagger ? Math.round(gi * P.gap * 60) : 0; }
+
+class Sim {
+  // opts: { stagger, helper }
+  constructor(P, day, opts) {
+    this.P = P; this.useHelper = !!opts.helper; this.stagger = !!opts.stagger;
+    this.st = day.students.map(s => Object.assign({}, s, {
+      arrive: releaseSecond(P, s.grade, this.stagger) + s.offset,
+      start: -1, join: -1, wasted: 0, wastedSec: 0, noFood: false, got: null
+    }));
+    this.order = this.st.map((_, i) => i).sort((a, b) => this.st[a].arrive - this.st[b].arrive);
+    // 份数按套餐算：同一套餐的两个窗口共用一锅；某套餐卖光后，它的窗口改打剩得最多的套餐
+    this.mealLeft = Object.assign({}, day.mealLeft);
+    this.initialLeft = Object.assign({}, day.mealLeft);
+    this.mealSoldAt = {};
+    this.W = day.windows.map(m => ({ meal: m, q: [], serving: -1, timeLeft: 0, soldAt: -1, hist: [] }));
+    this.walking = []; this.next = 0; this.t = 0; this.done = false; this.finish = 0;
+    this.queueByMinute = []; this.maxQueue = 0;
+    this.screen = this.useHelper ? this.makeScreen() : null;
+  }
+  peopleAt(w) { return w.q.length + (w.serving >= 0 ? 1 : 0); }
+  left(w) { return this.mealLeft[w.meal]; }
+  // 屏幕上显示的"这个窗口还剩几份"：这锅菜按打这个套餐的窗口数平分
+  leftShown(w) { return Math.floor(this.mealLeft[w.meal] / this.W.filter(o => o.meal === w.meal).length); }
+  speed(w) {
+    const h = w.hist;
+    if (h.length < 5) return this.P.defaultSpeed;
+    const l5 = h.slice(-5).sort((a, b) => a - b);
+    return (l5[1] + l5[2] + l5[3]) / 3;            // 最近 5 人去掉最快最慢取平均
+  }
+  light(N, left, T) {
+    const P = this.P;
+    if (left <= 0) return "sold";
+    if (left <= N) return "red";
+    if (left - N >= P.greenMargin && T <= P.greenWaitMinutes * 60) return "green";
+    return "yellow";
+  }
+  makeScreen() {
+    return this.W.map(w => {
+      const N = this.peopleAt(w), T = N * this.speed(w);
+      const left = this.leftShown(w);
+      return { N, T, left, light: this.light(N, left, T) };
+    });
+  }
+  chooseFeeling(s) {                               // 凭感觉：看队伍长短 + 自己的口味
+    let best = -1, bs = Infinity;
+    this.W.forEach((w, i) => {
+      if (this.left(w) <= 0) return;
+      const sc = this.peopleAt(w) + this.P.switchCost * s.rank[w.meal];
+      if (sc < bs) { bs = sc; best = i; }
+    });
+    return best;
+  }
+  chooseScreen(s) {                                // 看提示屏：避开红灯，按预计等待 + 口味选
+    const P = this.P, sc = this.screen;
+    const open = []; this.W.forEach((w, i) => { if (this.left(w) > 0) open.push(i); });
+    if (!open.length) return -1;
+    let pool = open.filter(i => sc[i].light !== "red");
+    if (!pool.length) pool = open;
+    let best = -1, bs = Infinity;
+    for (const i of pool) {
+      const v = sc[i].T + P.tasteCostSeconds * s.rank[this.W[i].meal];
+      if (v < bs) { bs = v; best = i; }
+    }
+    return best;
+  }
+  join(i) {
+    const s = this.st[i];
+    const looks = this.useHelper && s.look < this.P.followRate / 100;
+    const wi = looks ? this.chooseScreen(s) : this.chooseFeeling(s);
+    if (wi < 0) { s.noFood = true; return; }
+    s.join = this.t; this.W[wi].q.push(i);
+  }
+  step() {
+    if (this.done) return;
+    const P = this.P, t = this.t, st = this.st;
+    if (this.useHelper && t % P.refreshSeconds === 0) this.screen = this.makeScreen();
+    while (this.next < this.order.length && st[this.order[this.next]].arrive <= t) { this.join(this.order[this.next]); this.next++; }
+    if (this.walking.length) {
+      const keep = [];
+      for (const wk of this.walking) { if (wk[0] <= t) this.join(wk[1]); else keep.push(wk); }
+      this.walking = keep;
+    }
+    for (const w of this.W) {
+      if (w.serving >= 0) {
+        w.timeLeft -= 1;
+        if (w.timeLeft <= 0) { w.hist.push(st[w.serving].serveTime); w.serving = -1; }
+      }
+      if (w.serving < 0 && w.q.length && this.left(w) > 0) {
+        const i = w.q.shift(), s = st[i], m = w.meal;
+        w.serving = i; w.timeLeft = s.serveTime; s.start = t; s.got = m;
+        this.mealLeft[m] -= Math.min(s.double ? 2 : 1, this.mealLeft[m]);
+        if (this.mealLeft[m] === 0) this.soldOut(m);
+      }
+    }
+    const queued = this.W.reduce((a, w) => a + w.q.length, 0);
+    if (queued > this.maxQueue) this.maxQueue = queued;
+    if (t % 60 === 0) this.queueByMinute.push(queued);
+    if ((this.next >= st.length && !this.walking.length && this.W.every(w => w.serving < 0 && !w.q.length)) || t > 4 * 3600) {
+      this.done = true; this.finish = t; return;
+    }
+    this.t++;
+  }
+  soldOut(m) {                                  // 这个套餐卖光了：排它的人白排了，要换队；窗口改打剩得最多的套餐
+    const t = this.t, st = this.st;
+    this.mealSoldAt[m] = t;
+    let next = null;
+    for (const k in this.mealLeft) if (this.mealLeft[k] > 0 && (next === null || this.mealLeft[k] > this.mealLeft[next])) next = k;
+    for (const w of this.W) {
+      if (w.meal !== m) continue;
+      w.soldAt = t;
+      for (const o of w.q) { const so = st[o]; so.wasted++; so.wastedSec += t - so.join; this.walking.push([t + this.P.walkSeconds, o]); }
+      w.q = [];
+      if (next) w.meal = next;
+    }
+  }
+  runToEnd() { while (!this.done) this.step(); return this; }
+  live() {
+    let served = 0, sumWait = 0, wasted = 0;
+    for (const s of this.st) {
+      if (s.start >= 0) { served++; sumWait += s.start - s.arrive; }
+      if (s.wasted > 0) wasted++;
+    }
+    const queued = this.W.reduce((a, w) => a + w.q.length, 0);
+    return { served, queued, walking: this.walking.length, avgWait: served ? sumWait / served / 60 : 0, wasted };
+  }
+  result() {
+    const P = this.P, fed = this.st.filter(s => s.start >= 0);
+    const waits = fed.map(s => s.start - s.arrive).sort((a, b) => a - b);
+    const eatDeadline = (P.lunchMinutes - P.eatMinutes) * 60;
+    const notFav = fed.filter(s => s.got !== s.taste[0]).length;
+    const byGrade = P.grades.map((g, gi) => {
+      const mine = fed.filter(s => s.grade === gi);
+      const w = mine.reduce((a, s) => a + s.start - s.arrive, 0);
+      const eat = mine.reduce((a, s) => a + (P.lunchMinutes * 60 - (s.start + s.serveTime)), 0);
+      return {
+        avgWait: mine.length ? w / mine.length / 60 : 0,
+        avgEat: mine.length ? eat / mine.length / 60 : 0,
+        short: mine.filter(s => s.start + s.serveTime > eatDeadline).length
+      };
+    });
+    const regret = fed.filter(s => this.mealSoldAt[s.taste[0]] !== undefined && this.mealSoldAt[s.taste[0]] <= s.start && s.got !== s.taste[0]).length;
+    return {
+      regret,
+      leftoverByMeal: MEAL_LETTERS.split("").map(m => this.mealLeft[m] || 0),
+      avg: waits.length ? waits.reduce((a, b) => a + b, 0) / waits.length / 60 : 0,
+      p90: waits.length ? waits[Math.ceil(waits.length * 0.9)-1] / 60 : 0,
+      maxQueue: this.maxQueue,
+      wasted: this.st.filter(s => s.wasted > 0).length,
+      fav: fed.length ? 1 - notFav / fed.length : 0,
+      notFav,
+      leftoverKg: notFav * P.portionGrams * P.leftoverShare / 100 / 1000,
+      short: fed.filter(s => s.start + s.serveTime > eatDeadline).length + this.st.filter(s => s.noFood).length,
+      finish: this.finish / 60,
+      queueCurve: this.queueByMinute.slice(),
+      byGrade
+    };
+  }
+}
+
+const METRICS = [
+  { key: "avg", label: "人均排队", unit: "分钟", fmt: v => v.toFixed(1), better: "low" },
+  { key: "p90", label: "九成取餐者排队不超过", unit: "分钟", fmt: v => v.toFixed(1), better: "low" },
+  { key: "maxQueue", label: "最长时排队人数", unit: "人", fmt: v => v.toFixed(0), better: "low" },
+  { key: "fav", label: "吃到最想吃的套餐", unit: "%", fmt: v => (v * 100).toFixed(0), better: "high" },
+  { key: "leftoverKg", label: "估算因此多剩的饭", unit: "千克/天", fmt: v => v.toFixed(1), better: "low" },
+  { key: "wasted", label: "白排队（排到卖光又换队）", unit: "人/天", fmt: v => v.toFixed(1), better: "low" },
+  { key: "short", label: "吃饭时间不够", unit: "人/天", fmt: v => v.toFixed(1), better: "low" },
+  { key: "finish", label: "最后一人打完饭", unit: "第几分钟", fmt: v => v.toFixed(0), better: "low" }
+];
+
+function averageResults(list) {
+  const out = {};
+  for (const m of METRICS) out[m.key] = list.reduce((a, r) => a + r[m.key], 0) / list.length;
+  out.notFav = list.reduce((a, r) => a + r.notFav, 0) / list.length;
+  out.regret = list.reduce((a, r) => a + r.regret, 0) / list.length;
+  out.leftoverByMeal = list[0].leftoverByMeal.map((_, j) => list.reduce((a, r) => a + r.leftoverByMeal[j], 0) / list.length);
+  const len = Math.max(...list.map(r => r.queueCurve.length));
+  out.queueCurve = [];
+  for (let i = 0; i < len; i++) out.queueCurve.push(list.reduce((a, r) => a + (r.queueCurve[i] || 0), 0) / list.length);
+  out.byGrade = list[0].byGrade.map((_, gi) => {
+    const o = {};
+    for (const k of ["avgWait", "avgEat", "short"]) o[k] = list.reduce((a, r) => a + r.byGrade[gi][k], 0) / list.length;
+    return o;
+  });
+  return out;
+}
+// 现状 = 一起下课、凭感觉排队；方案 = 按 P 里的错峰、小助手设置
+function runDay(P, seed) {
+  const day = makeDay(P, seed);
+  return {
+    base: new Sim(P, day, { stagger: false, helper: false }).runToEnd().result(),
+    plan: new Sim(P, day, { stagger: P.stagger, helper: P.helper }).runToEnd().result()
+  };
+}
+// 备餐方案：总份数固定，比较几种分法（错峰、小助手按 P 的方案设置）
+function firstChoiceShares(P, days) {          // "过去几天"每种套餐被当成首选的人数占比
+  const cnt = [0, 0, 0, 0];
+  for (let d = 0; d < days; d++) for (const s of makeDay(P, 1000 + d).students) cnt[MEAL_LETTERS.indexOf(s.taste[0])]++;
+  const sum = cnt.reduce((a, b) => a + b, 0) || 1;
+  return cnt.map(c => c / sum);
+}
+function splitTotal(total, shares) {             // 按比例分，四舍五入后保证加起来正好是总数
+  const raw = shares.map(x => x * total), out = raw.map(Math.floor);
+  let left = total - out.reduce((a, b) => a + b, 0);
+  raw.map((v, j) => [v - Math.floor(v), j]).sort((a, b) => b[0] - a[0]).forEach(([, j]) => { if (left > 0) { out[j]++; left--; } });
+  return out;
+}
+function allocationPlans(P, historyDays) {
+  const total = portionsByMeal(P).reduce((a, b) => a + b, 0), hist = firstChoiceShares(P, historyDays);
+  const byHist = splitTotal(total, hist);
+  const two = MEAL_LETTERS.split("").flatMap(m => [m, m]);
+  return [
+    { name: "四种套餐均分", portions: splitTotal(total, [0.25, 0.25, 0.25, 0.25]), windows: two },
+    { name: `按过去 ${historyDays} 天首选人数分`, portions: byHist, windows: two },
+    { name: "按首选人数分 + 最火的多开 1 个窗口", portions: byHist, windows: hotWindows(hist) }
+  ].map(p => Object.assign(p, { total, hist }));
+}
+function hotWindows(shares) {                    // 最火的套餐 3 个窗口，最冷的 1 个
+  const order = shares.map((v, j) => j).sort((a, b) => shares[b] - shares[a]);
+  const cnt = [2, 2, 2, 2]; cnt[order[0]] = 3; cnt[order[3]] = 1;
+  return MEAL_LETTERS.split("").flatMap((m, j) => Array(cnt[j]).fill(m));
+}
+function runAllocation(P, alloc, seed) {
+  const day = makeDay(P, seed, alloc);
+  return new Sim(P, day, { stagger: P.stagger, helper: P.helper }).runToEnd().result();
+}
+
+// 每分钟有多少人进门（按年级分开），用于人流量图
+function arrivalsByMinute(P, stagger, seed) {
+  const day = makeDay(P, seed), minutes = [];
+  for (const s of day.students) {
+    const m = Math.floor((releaseSecond(P, s.grade, stagger) + s.offset) / 60);
+    while (minutes.length <= m) minutes.push(P.grades.map(() => 0));
+    minutes[m][s.grade]++;
+  }
+  return minutes;
+}
+if (typeof module !== "undefined" && module.exports) module.exports = { allocationPlans, runAllocation, DEFAULTS, cleanParams, makeDay, Sim, runDay, averageResults, METRICS, avgServe, capacityPerMinute, portionsByMeal, arrivalsByMinute, totalStudents };
+
+</script>
+<script>
+// ===== 界面 =====
+const $ = id => document.getElementById(id);
+const STORE = "canteen-school-lab-v1";
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const gradeColor = gi => css(`--g${(gi % 6) + 1}`);
+const MAX_GRADES = 6;
+
+let P = loadParams();
+function loadParams() {
+  try { return cleanParams(Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(STORE) || "{}"))); }
+  catch (e) { return cleanParams({}); }
+}
+function saveParams() {
+  const keep = {};
+  for (const k of Object.keys(DEFAULTS)) keep[k] = P[k];
+  localStorage.setItem(STORE, JSON.stringify(keep));
+}
+
+// ---------- 参数和表单 ----------
+const NUM_FIELDS = ["serveFast", "serveSlow", "arriveFirst", "arrivePeak", "arriveLast", "lateShare", "lateLast",
+  "lunchMinutes", "eatMinutes", "stuckExtraMin", "stuckExtraMax", "switchCost", "walkSeconds", "mealTotal", "days",
+  "gap", "followRate", "refreshSeconds", "tasteCostSeconds", "leftoverShare", "portionGrams"];
+
+function fillForm() {
+  for(let i=0;i<4;i++){ $("taste"+i).value=P.mealShares[i]; $("stock"+i).value=P.stockShares[i]; }
+  for (const k of NUM_FIELDS) $(k).value = P[k];
+  $("stuckPct").value = Math.round(P.stuckChance * 100);
+  $("gapRange").value = Math.min(20, P.gap);
+  $("followRange").value = P.followRate;
+  $("stagger").checked = P.stagger;
+  $("helper").checked = P.helper;
+  renderGrades();
+}
+function renderGrades() {
+  $("gradeRows").innerHTML = P.grades.map((g, i) => `
+    <tr><td><i class="dot" style="background:${gradeColor(i)}"></i><input type="text" data-gname="${i}" value="${esc(g.name)}"></td>
+    <td class="num"><input type="number" data-gn="${i}" min="0" step="10" value="${g.n}"> 人</td>
+    <td class="num">${P.grades.length > 1 ? `<button data-gdel="${i}" title="删掉这个年级">删</button>` : ""}</td></tr>`).join("");
+  $("addGrade").disabled = P.grades.length >= MAX_GRADES;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function readForm() {
+  const raw = Object.assign({}, P);
+  for (const k of NUM_FIELDS) { const v = parseFloat($(k).value); if (!isNaN(v)) raw[k] = v; }
+  raw.mealShares=[0,1,2,3].map(i=>Math.max(1,Number($("taste"+i).value)||1)); raw.stockShares=[0,1,2,3].map(i=>Math.max(1,Number($("stock"+i).value)||1));raw.mealTotal=Math.max(1,Math.round(raw.mealTotal));
+  raw.stuckChance = (parseFloat($("stuckPct").value) || 0) / 100;
+  raw.stagger = $("stagger").checked;
+  raw.helper = $("helper").checked;
+  raw.grades = P.grades.map((g, i) => ({
+    name: document.querySelector(`[data-gname="${i}"]`).value || g.name,
+    n: parseInt(document.querySelector(`[data-gn="${i}"]`).value) || 0
+  }));
+  P = cleanParams(raw);
+  saveParams();
+}
+
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "gapRange") $("gap").value = t.value;
+  if (t.id === "gap") $("gapRange").value = Math.min(20, t.value);
+  if (t.id === "followRange") $("followRate").value = t.value;
+  if (t.id === "followRate") $("followRange").value = t.value;
+  if (t.matches("input")) { readForm(); scheduleUpdate(t.id === "leftoverShare" || t.id === "portionGrams" ? "results" : "all"); }
+});
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.gdel !== undefined) { readForm(); P.grades.splice(+t.dataset.gdel, 1); P = cleanParams(P); saveParams(); renderGrades(); scheduleUpdate("all"); }
+});
+$("addGrade").onclick = () => {
+  readForm();
+  const names = ["初一", "初二", "初三", "高一", "高二", "高三"];
+  P.grades.push({ name: names[P.grades.length] || `年级${P.grades.length + 1}`, n: 400 });
+  P = cleanParams(P); saveParams(); renderGrades(); scheduleUpdate("all");
+};
+$("resetBtn").onclick = () => { P = cleanParams({}); saveParams(); fillForm(); scheduleUpdate("all"); };
+
+// ---------- 小工具：SVG 图表 ----------
+const tip = $("tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const x = e.pageX + 12, y = e.pageY + 12;
+  tip.style.left = Math.min(x, window.scrollX + innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+function axisY(g, W, H, m, yMax, ticks, unit) {
+  let s = "";
+  for (let i = 0; i <= ticks; i++) {
+    const v = yMax * i / ticks, y = H - m.b - (H - m.t - m.b) * i / ticks;
+    s += `<line class="${i ? "gl" : "ax"}" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
+    s += `<text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${+v.toFixed(1)}</text>`;
+  }
+  if (unit) s += `<text x="${m.l}" y="${m.t - 10}" text-anchor="start">${unit}</text>`;
+  return s;
+}
+
+// 堆叠柱：每分钟各年级进门人数 + 窗口能力线
+function arrivalChart(el, minutes, yMax, capacity) {
+  const W = 420, H = 200, m = { l: 36, r: 10, t: 26, b: 34 };
+  const n = Math.max(minutes.length, 1), bw = (W - m.l - m.r) / n;
+  const y = v => H - m.b - (H - m.t - m.b) * v / yMax;
+  let s = axisY(null, W, H, m, yMax, 4, "人/分");
+  minutes.forEach((row, i) => {
+    let acc = 0;
+    row.forEach((v, gi) => {
+      if (!v) return;
+      const y0 = y(acc), y1 = y(acc + v); acc += v;
+      s += `<rect x="${m.l + i * bw + 0.5}" y="${y1}" width="${Math.max(bw - 1, 1)}" height="${Math.max(y0 - y1 - (acc > v ? 1 : 0), 0.5)}" fill="${gradeColor(gi)}"/>`;
+    });
+    s += `<rect class="hit" data-i="${i}" x="${m.l + i * bw}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="transparent"/>`;
+  });
+  const cy = y(capacity);
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${cy}" y2="${cy}" stroke="${css("--cap")}" stroke-width="2" stroke-dasharray="5 3"/>`;
+  s += `<text class="lab" x="${W - m.r}" y="${cy - 5}" text-anchor="end">窗口每分钟能打约 ${capacity.toFixed(0)} 人</text>`;
+  for (let i = 0; i < n; i += 10) s += `<text x="${m.l + i * bw}" y="${H - 18}" text-anchor="middle">${i}</text>`;
+  s += `<text x="${W - m.r}" y="${H - 2}" text-anchor="end">下课后第几分钟 →</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  el.querySelectorAll(".hit").forEach(r => {
+    r.onmousemove = e => {
+      const i = +r.dataset.i, row = minutes[i];
+      const tot = row.reduce((a, b) => a + b, 0);
+      showTip(e, `第 ${i} 分钟进门 <b>${tot}</b> 人<br>` + row.map((v, gi) => v ? `<i class="dot" style="background:${gradeColor(gi)}"></i>${esc(P.grades[gi].name)} ${v} 人` : "").filter(Boolean).join("<br>"));
+    };
+    r.onmouseleave = hideTip;
+  });
+}
+
+// 折线：多条线共用一个纵轴；带十字准线
+function lineChart(el, series, opts) {
+  const W = opts.W || 420, H = opts.H || 190, m = { l: 40, r: 12, t: 30, b: 34 };
+  const xs = opts.xs, xMin = xs[0], xMax = xs[xs.length - 1];
+  const yMax = niceMax(Math.max(1e-9, ...series.flatMap(s => s.values.filter(v => v != null))) * 1.05);
+  const x = v => m.l + (W - m.l - m.r) * (v - xMin) / ((xMax - xMin) || 1);
+  const y = v => H - m.b - (H - m.t - m.b) * v / yMax;
+  let s = axisY(null, W, H, m, yMax, 4, opts.unit || "");
+  const step = opts.xStep || Math.max(1, Math.ceil((xMax - xMin) / 6));
+  for (let v = xMin; v <= xMax; v += step) s += `<text x="${x(v)}" y="${H - 18}" text-anchor="middle">${v}</text>`;
+  if (opts.xLabel) s += `<text x="${W - m.r}" y="${H - 2}" text-anchor="end">${opts.xLabel} →</text>`;
+  if (opts.band) s += `<rect x="${x(opts.band.drawFrom ?? opts.band.from)}" y="${m.t}" width="${Math.max(2, x(opts.band.drawTo ?? opts.band.to) - x(opts.band.drawFrom ?? opts.band.from))}" height="${H - m.t - m.b}" fill="${opts.band.color}" opacity="0.12"/>`;
+  (opts.marks || []).forEach((mk, k) => {
+    s += `<line x1="${x(mk.x)}" x2="${x(mk.x)}" y1="${m.t}" y2="${H - m.b}" stroke="${mk.color}" stroke-width="1.5" stroke-dasharray="${mk.dash || "4 3"}"/>`;
+    const right = x(mk.x) < W - 90;
+    s += `<text class="lab" x="${x(mk.x) + (right ? 4 : -4)}" y="${m.t + 10 + k * 14}" text-anchor="${right ? "start" : "end"}">${mk.label}</text>`;
+  });
+  for (const sr of series) {
+    const pts = sr.values.map((v, i) => v == null ? null : `${x(xs[i]).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
+    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${sr.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    if (opts.dots) sr.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(xs[i])}" cy="${y(v)}" r="4" fill="${sr.color}" stroke="${css("--card")}" stroke-width="2"/>`; });
+  }
+  s += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="${css("--axis")}" visibility="hidden"/>`;
+  if (opts.cursor != null) s += `<line x1="${x(opts.cursor)}" x2="${x(opts.cursor)}" y1="${m.t}" y2="${H - m.b}" stroke="${css("--ink")}" stroke-width="1.5"/>`;
+  s += `<rect class="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  const svg = el.querySelector("svg"), hit = el.querySelector(".hit"), cross = el.querySelector(".cross");
+  hit.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    let bi = 0; xs.forEach((v, i) => { if (Math.abs(x(v) - px) < Math.abs(x(xs[bi]) - px)) bi = i; });
+    cross.setAttribute("x1", x(xs[bi])); cross.setAttribute("x2", x(xs[bi])); cross.setAttribute("visibility", "visible");
+    showTip(e, `${opts.tipX ? opts.tipX(xs[bi]) : xs[bi]}<br>` + series.map(sr => `<i class="dot" style="background:${sr.color}"></i>${sr.name}：<b>${sr.values[bi] == null ? "-" : (opts.fmt || (v => v.toFixed(1)))(sr.values[bi])}</b>`).join("<br>"));
+  };
+  hit.onmouseleave = () => { hideTip(); cross.setAttribute("visibility", "hidden"); };
+}
+function gradeLegend(el) {
+  el.innerHTML = P.grades.map((g, i) => `<span><i class="box" style="background:${gradeColor(i)}"></i>${esc(g.name)}</span>`).join("")
+    + `<span><i style="background:${css("--cap")}"></i>窗口打饭能力</span>`;
+}
+
+// ---------- A、B：人流量 ----------
+function planName() {
+  const a = [];
+  a.push(P.stagger ? `错开 ${P.gap} 分钟下课` : "一起下课");
+  a.push(P.helper ? `小助手（${P.followRate}% 看屏）` : "凭感觉排队");
+  return "方案：" + a.join(" · ");
+}
+function drawFlows() {
+  const total = totalStudents(P), cap = capacityPerMinute(P);
+  const base = arrivalsByMinute(P, false, P.seed), plan = arrivalsByMinute(P, P.stagger, P.seed);
+  const peakOf = arr => Math.max(0, ...arr.map(r => r.reduce((a, b) => a + b, 0)));
+  const len = Math.max(base.length, plan.length);
+  const pad = arr => { const a = arr.slice(); while (a.length < len) a.push(P.grades.map(() => 0)); return a; };
+  const yMax = niceMax(Math.max(peakOf(base), peakOf(plan), cap) * 1.05);
+  $("fTotal").textContent = total + " 人";
+  $("fCap").textContent = cap.toFixed(0) + " 人";
+  $("fPeak").textContent = peakOf(base) + " 人";
+  gradeLegend($("legA")); gradeLegend($("legB"));
+  arrivalChart($("chartA"), pad(base), yMax, cap);
+  arrivalChart($("chartB"), pad(plan), yMax, cap);
+  $("titleB").textContent = P.stagger ? `人流量：每个年级错开 ${P.gap} 分钟下课` : "人流量：没有错峰（和 A 一样）";
+  const pp = peakOf(plan);
+  $("noteB").textContent = P.stagger
+    ? `最挤那分钟进门从 ${peakOf(base)} 人降到 ${pp} 人；${pp > cap ? `仍比窗口每分钟能打的 ${cap.toFixed(0)} 人多，还会积队。` : "已不超过窗口能力。"}两张图纵轴相同，可以直接比高低。`
+    : "打开“年级错峰下课”，看人流怎样被摊平。";
+  $("staggerBox").classList.toggle("off", !P.stagger);
+  $("helperBox").classList.toggle("off", !P.helper);
+  $("planName").textContent = planName();
+  $("planTitle").textContent = planName();
+  $("mealRows").innerHTML = portionsByMeal(P).map((n, j) => `<tr><td>套餐 ${"ABCD"[j]}</td><td>${j * 2 + 1}、${j * 2 + 2} 号</td><td class="num">${Math.round(P.mealWeights[j] * 100)}%</td><td class="num">${n} 份</td></tr>`).join("");
+}
+
+// ---------- C：结果 ----------
+let resultToken = 0, lastAvg = null;
+function runPlanOnly(Pq, seed) {
+  const day = makeDay(Pq, seed);
+  return new Sim(Pq, day, { stagger: Pq.stagger, helper: Pq.helper }).runToEnd().result();
+}
+function computeResults() {
+  const token = ++resultToken, days = P.days, base = [], plan = [];
+  let d = 1;
+  $("progC").textContent = `计算中 0/${days} 天`;
+  function chunk() {
+    if (token !== resultToken) return;
+    const t0 = performance.now();
+    while (d <= days && performance.now() - t0 < 40) { const r = runDay(P, P.seed + d - 1); base.push(r.base); plan.push(r.plan); d++; }
+    $("progC").textContent = d <= days ? `计算中 ${d - 1}/${days} 天` : `${days} 天平均`;
+    if (d <= days) return setTimeout(chunk, 0);
+    lastAvg = { base: averageResults(base), plan: averageResults(plan) };
+    drawResults();
+    drawQueueChart();
+    computeSweep(token);
+  }
+  chunk();
+}
+function drawResults() {
+  if (!lastAvg) return;
+  const { base, plan } = lastAvg;
+  // 剩饭估算随假设实时换算
+  const kg = n => n * P.portionGrams * P.leftoverShare / 100 / 1000;
+  base.leftoverKg = kg(base.notFav); plan.leftoverKg = kg(plan.notFav);
+  const d = plan.avg - base.avg;
+  $("headline").textContent = Math.abs(d) < 0.05
+    ? `这个方案下人均排队 ${plan.avg.toFixed(1)} 分钟，和现状几乎一样`
+    : `人均排队从 ${base.avg.toFixed(1)} 分钟${d < 0 ? "降到" : "升到"} ${plan.avg.toFixed(1)} 分钟（${d < 0 ? "少排" : "多排"} ${Math.abs(d).toFixed(1)} 分钟）`;
+  $("metricRows").innerHTML = METRICS.map(mt => {
+    const b = base[mt.key], p = plan[mt.key], max = Math.max(Math.abs(b), Math.abs(p)) || 1;
+    const diff = p - b, rel = Math.abs(diff) / (Math.abs(b) || 1);
+    const better = mt.better === "low" ? diff < 0 : diff > 0;
+    const same = rel < 0.02 && Math.abs(diff) < (mt.unit === "%" ? 0.005 : 0.05);
+    const shown = mt.unit === "%" ? `${diff > 0 ? "+" : ""}${(diff * 100).toFixed(0)} 个百分点` : `${diff > 0 ? "+" : ""}${mt.fmt(diff)}`;
+    return `<tr><td>${mt.label} <span class="muted">${mt.unit}</span></td><td class="num">${mt.fmt(b)}</td><td class="num"><b>${mt.fmt(p)}</b></td>
+      <td class="num"><span class="delta ${same ? "" : better ? "good" : "bad"}">${same ? "≈" : (diff < 0 ? "▼ " : "▲ ") + shown}</span></td>
+      <td class="bars"><div class="bar b" style="width:${(Math.abs(b) / max * 100).toFixed(1)}%"></div><div class="bar p" style="width:${(Math.abs(p) / max * 100).toFixed(1)}%"></div></td></tr>`;
+  }).join("");
+  $("gradeResult").innerHTML = P.grades.map((g, gi) => {
+    const bb = base.byGrade[gi], pp = plan.byGrade[gi];
+    return `<tr><td><i class="dot" style="background:${gradeColor(gi)}"></i>${esc(g.name)}</td>
+      <td class="num">${bb.avgWait.toFixed(1)} → <b>${pp.avgWait.toFixed(1)}</b></td>
+      <td class="num">${bb.avgEat.toFixed(0)} → <b>${pp.avgEat.toFixed(0)}</b></td>
+      <td class="num">${bb.short.toFixed(1)} → <b>${pp.short.toFixed(1)}</b></td></tr>`;
+  }).join("");
+}
+
+// 错开 0~20 分钟各试一遍
+let sweepData = null;
+function computeSweep(token) {
+  const gaps = []; for (let g = 0; g <= 20; g += 2) gaps.push(g);
+  const sweepDays = Math.min(P.days, 6), rows = [];
+  let gi = 0;
+  function chunk() {
+    if (token !== resultToken) return;
+    const t0 = performance.now();
+    while (gi < gaps.length && performance.now() - t0 < 40) {
+      const Pq = cleanParams(Object.assign({}, P, { stagger: true, gap: gaps[gi] })), list = [];
+      for (let d = 0; d < sweepDays; d++) list.push(runPlanOnly(Pq, P.seed + d));
+      rows.push(averageResults(list)); gi++;
+    }
+    $("bestLine").textContent = `正在试 0 到 20 分钟… ${gi}/${gaps.length}`;
+    if (gi < gaps.length) return setTimeout(chunk, 0);
+    sweepData = { gaps, rows };
+    drawSweep();
+    computeAllocation(token);
+  }
+  chunk();
+}
+function drawSweep() {
+  if (!sweepData) return;
+  const { gaps, rows } = sweepData, total = totalStudents(P);
+  const allow = Math.max(1, total * 0.01);
+  // 最好：吃饭时间不够的不超过总人数 1% 的前提下，人均排队最短
+  let best = null;
+  rows.forEach((r, i) => { if (r.short <= allow && (best === null || r.avg < rows[best].avg - 0.05)) best = i; });
+  const marks = [];
+  if (P.stagger) marks.push({ x: P.gap, color: css("--plan"), label: `当前 ${P.gap} 分` });
+  if (best !== null) marks.push({ x: gaps[best], color: css("--good"), label: `最好 ${gaps[best]} 分`, dash: "2 2" });
+  let band = null;
+  if (best !== null) {
+    const ok = gaps.map((g, i) => rows[i].short <= allow && rows[i].avg <= rows[best].avg + 0.5 ? g : null).filter(v => v !== null);
+    band = { from: Math.min(...ok), to: Math.max(...ok), color: css("--good") };
+    band.drawFrom = Math.max(gaps[0], band.from - 1); band.drawTo = Math.min(gaps[gaps.length - 1], band.to + 1);
+  }
+  const opts = { W: Math.max(360, $("sweepWait").clientWidth || 420), H: 200, xs: gaps, xStep: 4, dots: true, marks, band, tipX: v => `错开 ${v} 分钟`, xLabel: "错开几分钟" };
+  lineChart($("sweepWait"), [{ name: "人均排队", color: css("--plan"), values: rows.map(r => r.avg) }], Object.assign({ unit: "分钟" }, opts));
+  lineChart($("sweepShort"), [{ name: "吃饭时间不够", color: css("--cap"), values: rows.map(r => r.short) }], Object.assign({ unit: "人", fmt: v => v.toFixed(1) }, opts));
+  const r0 = rows[0], last = P.grades[P.grades.length - 1].name;
+  const tooFar = rows.findIndex((r, i) => i > (best ?? 0) && r.short > allow);
+  bestGap = best === null ? null : gaps[best];
+  $("applyBest").disabled = best === null || (P.stagger && P.gap === gaps[best]);
+  $("applyBest").textContent = best === null ? "把 B 栏改成建议的错开时间" : `把 B 栏改成错开 ${gaps[best]} 分钟`;
+  if (best === null) {
+    $("find1").className = "finding warn";
+    $("find1").textContent = `在 0 到 20 分钟里，没有一种错法能让吃饭时间不够的人少于总人数的 1%。可以在 A 栏加长午休，或减少年级数再试。`;
+    $("bestLine").textContent = "按现在的午休时间，找不到合适的错开时间，见下方实验一。";
+  } else {
+    $("find1").className = "finding";
+    $("find1").innerHTML = `${P.grades.length} 个年级依次错开 <b>${band.from === band.to ? band.from : band.from + "～" + band.to} 分钟</b>最合适，建议 <b>${gaps[best]} 分钟</b>：人均排队从不错峰的 ${r0.avg.toFixed(1)} 分钟降到 ${rows[best].avg.toFixed(1)} 分钟。`
+      + (tooFar > 0 ? `错开到 ${gaps[tooFar]} 分钟以上，${esc(last)}吃饭时间不够的人会超过 ${Math.ceil(allow)} 人（约总人数的 1%），${gaps[gaps.length - 1]} 分钟时达到 ${rows[rows.length - 1].short.toFixed(0)} 人。` : "");
+    $("bestLine").innerHTML = `建议错开 <b>${gaps[best]} 分钟</b>（人均排队 ${rows[best].avg.toFixed(1)} 分钟），${P.stagger && P.gap === gaps[best] ? "B 栏正是这个设置。" : `B 栏现在是${P.stagger ? `错开 ${P.gap} 分钟` : "不错峰"}。`}详见下方 E 栏实验一。`;
+  }
+}
+
+let bestGap = null;
+$("applyBest").onclick = () => {
+  if (bestGap === null) return;
+  $("stagger").checked = true; $("gap").value = bestGap; $("gapRange").value = bestGap;
+  readForm(); scheduleUpdate("all");
+  $("cardB").scrollIntoView({ behavior: "smooth" });
+};
+
+// ---------- E 实验二：备餐怎么分 ----------
+let allocData = null;
+function computeAllocation(token) {
+  const plans = allocationPlans(P, 14), days = Math.min(P.days, 10), out = [];
+  let i = 0;
+  function chunk() {
+    if (token !== resultToken) return;
+    const list = [];
+    for (let d = 0; d < days; d++) list.push(runAllocation(P, plans[i], P.seed + d));
+    out.push(averageResults(list)); i++;
+    $("find2").textContent = `正在比较… ${i}/${plans.length}`;
+    if (i < plans.length) return setTimeout(chunk, 0);
+    allocData = { plans, rows: out, days };
+    drawAllocation();
+    computeScan();
+  }
+  chunk();
+}
+function drawAllocation() {
+  if (!allocData) return;
+  const { plans, rows, days } = allocData, kg = n => n * P.portionGrams * P.leftoverShare / 100 / 1000;
+  const hist = plans[0].hist.map(v => Math.round(v * 100) + "%").join(" / ");
+  $("method2").innerHTML = `做法：先统计“过去 14 天”（模拟的 14 天）每种套餐被当成首选的人数，A / B / C / D 约占 ${hist}；总份数固定 ${plans[0].total} 份，比较三种分法，每种跑 ${days} 天取平均。`;
+  let best = 0; rows.forEach((r, i) => { if (r.notFav < rows[best].notFav) best = i; });   // 推荐：没吃到最想吃的人最少（也就是估算剩饭最少）
+  const winTxt = w => "ABCD".split("").map(m => `${m}${w.filter(x => x === m).length}`).join(" ");
+  $("allocRows").innerHTML = plans.map((pl, i) => {
+    const r = rows[i], lb = r.leftoverByMeal, tot = lb.reduce((a, b) => a + b, 0);
+    const where = tot >= 1 ? `，多在 ${"ABCD"[lb.indexOf(Math.max(...lb))]}` : "";
+    return `<tr class="${i === best ? "best" : ""}"><td>${i + 1}. ${pl.name}${i === best ? ' <span class="star">★ 推荐</span>' : ""}</td>
+      <td class="num">${pl.portions.join(" / ")}</td><td>${winTxt(pl.windows)}</td>
+      <td class="num">${r.regret.toFixed(0)}</td><td class="num">${(r.fav * 100).toFixed(0)}</td>
+      <td class="num">${kg(r.notFav).toFixed(1)}</td><td class="num">${tot.toFixed(0)}${where}</td><td class="num">${r.avg.toFixed(1)}</td></tr>`;
+  }).join("");
+  const a = rows[0], b = rows[1], c = rows[2];
+  $("find2").className = "finding";
+  $("find2").innerHTML = `只按首选人数多备热门套餐、窗口不变时，想吃的卖光了的人${b.regret > a.regret ? "反而更多" : "更少"}（${a.regret.toFixed(0)} → ${b.regret.toFixed(0)} 人/天）`
+    + (b.regret > a.regret ? `：热门套餐只有 2 个窗口，队太长，很多人转去排别的套餐，把冷门套餐提前吃光了。` : "。")
+    + `备餐和窗口一起调（最火的开 3 个窗口、最冷的开 1 个），想吃的卖光了是 ${c.regret.toFixed(0)} 人/天，吃到最想吃的从 ${(a.fav * 100).toFixed(0)}% 变成 ${(c.fav * 100).toFixed(0)}%，估算剩饭从 ${kg(a.notFav).toFixed(1)} 千克变成 ${kg(c.notFav).toFixed(1)} 千克。`
+    + (best === 2 ? `结论：<b>份数要跟着窗口一起调</b>。` : "");
+}
+
+// ---------- E 实验三：任意参数扫描 ----------
+const SCAN_PARAMS = [
+  { key: "gap", label: "年级之间错开（分钟）", from: 0, to: 20, apply: (Q, v) => { Q.gap = v; Q.stagger = true; } },
+  { key: "followRate", label: "看屏并照着选的比例（%）", from: 0, to: 100, apply: (Q, v) => { Q.followRate = v; Q.helper = true; } },
+  { key: "serveAvg", label: "每人平均打饭秒数", from: 8, to: 18, apply: (Q, v) => { Q.serveFast = Math.max(1, v - 3); Q.serveSlow = v + 3; } },
+  { key: "scale", label: "总人数（各年级按比例放大缩小）", from: 800, to: 1600, apply: (Q, v) => { const t = Q.grades.reduce((a, g) => a + g.n, 0) || 1; Q.grades = Q.grades.map(g => ({ name: g.name, n: Math.round(g.n * v / t) })); } },
+  { key: "arriveLast", label: "下课后最晚几分钟到食堂", from: 6, to: 20, apply: (Q, v) => { Q.arriveLast = v; } },
+  { key: "stuckPct", label: "打饭卡顿的概率（%）", from: 0, to: 30, apply: (Q, v) => { Q.stuckChance = v / 100; } },
+  { key: "lunchMinutes", label: "午休总时长（分钟）", from: 45, to: 75, apply: (Q, v) => { Q.lunchMinutes = v; } },
+  { key: "switchCost", label: "为最想吃的愿意多排几人", from: 0, to: 30, apply: (Q, v) => { Q.switchCost = v; } },
+  { key: "spare", label: "备餐比人数多（%）", from: 0, to: 15, apply: (Q, v) => { Q.mealTotal = Math.round(totalStudents(Q)*(1+v/100)); } }
+];
+$("scanParam").innerHTML = SCAN_PARAMS.map((p, i) => `<option value="${i}">${p.label}</option>`).join("");
+$("scanMetric").innerHTML = METRICS.map(m => `<option value="${m.key}">${m.label}（${m.unit}）</option>`).join("");
+function setScanRange() { const sp = SCAN_PARAMS[+$("scanParam").value]; $("scanFrom").value = sp.from; $("scanTo").value = sp.to; }
+$("scanParam").onchange = setScanRange; setScanRange();
+$("scanMetric").onchange = () => drawScan();
+let scanData = null, scanToken = 0;
+$("scanBtn").onclick = () => computeScan(null, false);
+function computeScan() {
+  const my = ++scanToken, sp = SCAN_PARAMS[+$("scanParam").value];
+  const a = +$("scanFrom").value, b = +$("scanTo").value, n = Math.max(2, Math.min(21, +$("scanSteps").value || 6)), days = Math.max(1, Math.min(50, +$("scanDays").value || 8));
+  const xs = Array.from({ length: n }, (_, i) => +(a + (b - a) * i / (n - 1)).toFixed(2));
+  const rows = []; let i = 0;
+  $("scanBtn").disabled = true;
+  function chunk() {
+    if (my !== scanToken) return;
+    const Q = JSON.parse(JSON.stringify(P)); sp.apply(Q, xs[i]);
+    const Qc = cleanParams(Q), base = [], plan = [];
+    for (let d = 0; d < days; d++) { const r = runDay(Qc, P.seed + d); base.push(r.base); plan.push(r.plan); }
+    rows.push({ base: averageResults(base), plan: averageResults(plan) }); i++;
+    $("scanProg").textContent = `已算 ${i}/${n} 档 × ${days} 天`;
+    if (i < n) return setTimeout(chunk, 0);
+    $("scanBtn").disabled = false; $("scanCopy").disabled = false;
+    scanData = { sp, xs, rows, days };
+    drawScan();
+  }
+  chunk();
+}
+function drawScan() {
+  if (!scanData) return;
+  const { sp, xs, rows } = scanData, mt = METRICS.find(m => m.key === $("scanMetric").value);
+  const kg = n => n * P.portionGrams * P.leftoverShare / 100 / 1000;
+  const val = (r, k) => k === "leftoverKg" ? kg(r.notFav) : k === "fav" ? r.fav * 100 : r[k];
+  const bv = rows.map(r => val(r.base, mt.key)), pv = rows.map(r => val(r.plan, mt.key));
+  lineChart($("scanChart"), [{ name: "现状", color: css("--base"), values: bv }, { name: "方案", color: css("--plan"), values: pv }],
+    { W: Math.max(360, $("scanChart").clientWidth || 1000), H: 230, xs, dots: true, xStep: (xs[xs.length - 1] - xs[0]) / Math.min(6, xs.length - 1), unit: mt.unit, xLabel: sp.label, tipX: v => `${sp.label}：${v}`, fmt: v => v.toFixed(1) });
+  const fmt = v => (mt.unit === "%" ? v.toFixed(0) : mt.fmt(v)) + " " + mt.unit;
+  $("find3").innerHTML = `${sp.label}从 ${xs[0]} 变到 ${xs[xs.length - 1]}：现状的${mt.label}从 ${fmt(bv[0])} 变成 ${fmt(bv[bv.length - 1])}，方案从 ${fmt(pv[0])} 变成 ${fmt(pv[pv.length - 1])}。`
+    + (sp.key === "gap" || sp.key === "followRate" ? "这个条件只在方案里起作用，所以现状那条线不动。" : "");
+}
+$("scanCopy").onclick = () => {
+  if (!scanData) return;
+  const { sp, xs, rows } = scanData;
+  const head = [sp.label].concat(METRICS.flatMap(m => [`现状-${m.label}`, `方案-${m.label}`])).join("\t");
+  const lines = xs.map((x, i) => [x].concat(METRICS.flatMap(m => [rows[i].base[m.key], rows[i].plan[m.key]].map(v => m.key === "fav" ? (v * 100).toFixed(1) : (+v).toFixed(2)))).join("\t"));
+  navigator.clipboard.writeText([head].concat(lines).join("\n")).then(() => { $("scanProg").textContent = "已复制，可以直接贴进 Excel"; });
+};
+
+// ---------- D：同屏动画 ----------
+let anim = null, playing = false, speed = 30, daySeed = 0, rafId = 0, lastTs = 0;
+function newAnimation() {
+  const day = makeDay(P, P.seed + daySeed);
+  anim = { base: new Sim(P, day, { stagger: false, helper: false }), plan: new Sim(P, day, { stagger: P.stagger, helper: P.helper }), acc: 0 };
+  drawCanteens();
+}
+function tick(ts) {
+  if (!playing) return;
+  const dt = lastTs ? Math.min(0.2, (ts - lastTs) / 1000) : 0; lastTs = ts;
+  anim.acc += dt * speed;
+  while (anim.acc >= 1) { anim.base.step(); anim.plan.step(); anim.acc -= 1; }
+  drawCanteens();
+  if (anim.base.done && anim.plan.done) { playing = false; $("playBtn").textContent = "播放"; return; }
+  rafId = requestAnimationFrame(tick);
+}
+$("playBtn").onclick = () => {
+  if (anim.base.done && anim.plan.done) newAnimation();
+  playing = !playing; $("playBtn").textContent = playing ? "暂停" : "播放";
+  if (playing) { lastTs = 0; rafId = requestAnimationFrame(tick); }
+};
+$("restartBtn").onclick = () => { newAnimation(); };
+$("dayBtn").onclick = () => { daySeed++; newAnimation(); };
+$("speedSeg").onclick = e => {
+  if (!e.target.dataset.s) return;
+  speed = +e.target.dataset.s;
+  $("speedSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.target));
+};
+
+function drawCanteen(cv, sim, withLights) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = 260;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + "px"; }
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const n = sim.W.length, gapX = 6, colW = (w - gapX * (n - 1)) / n;
+  const ink = css("--ink"), muted = css("--muted"), grid = css("--grid");
+  const screen = withLights ? sim.makeScreen() : null;
+  const r = Math.max(2, Math.min(4, colW / 9)), cell = r * 2 + 2, perRow = Math.max(1, Math.floor((colW - 4) / cell));
+  const top = colW < 70 ? 70 : 62, maxRows = Math.floor((h - top - 14) / cell);
+  sim.W.forEach((win, i) => {
+    const x = i * (colW + gapX);
+    // 窗口头：编号 + 套餐 + 剩余份数
+    c.fillStyle = grid; c.fillRect(x, 0, colW, 30);
+    if (screen) {
+      const L = screen[i].light;
+      c.fillStyle = css(L === "green" ? "--st-green" : L === "yellow" ? "--st-yellow" : L === "red" ? "--st-red" : "--st-sold");
+      c.fillRect(x, 0, colW, 4);
+    }
+    c.fillStyle = ink; c.font = "600 12px system-ui"; c.textAlign = "center";
+    c.fillText(colW < 46 ? `${i + 1}${win.meal}` : `${i + 1}号 ${win.meal}`, x + colW / 2, 20);
+    const left = sim.leftShown(win), init = Math.max(1, sim.initialLeft[win.meal] / 2);
+    c.fillStyle = grid; c.fillRect(x, 34, colW, 4);
+    c.fillStyle = muted; c.fillRect(x, 34, colW * Math.min(1, left / init), 4);
+    c.font = "11px system-ui"; c.fillStyle = muted;
+    if (colW < 70) { c.fillText(`剩${left}`, x + colW / 2, 50); c.fillText(`排${sim.peopleAt(win)}`, x + colW / 2, 62); }
+    else c.fillText(`剩${left} 排${sim.peopleAt(win)}`, x + colW / 2, 52);
+    // 队伍：正在打饭的在最上面，按年级上色
+    const people = (win.serving >= 0 ? [win.serving] : []).concat(win.q);
+    const shown = Math.min(people.length, perRow * maxRows);
+    for (let k = 0; k < shown; k++) {
+      const s = sim.st[people[k]], cx = x + 2 + r + (k % perRow) * cell, cy = top + r + Math.floor(k / perRow) * cell;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = gradeColor(s.grade); c.fill();
+      if (k === 0 && win.serving >= 0) { c.strokeStyle = ink; c.lineWidth = 1.5; c.stroke(); }
+    }
+    if (people.length > shown) { c.fillStyle = ink; c.font = "600 11px system-ui"; c.fillText(`+${people.length - shown}`, x + colW / 2, h - 2); }
+  });
+}
+function liveHtml(sim) {
+  const l = sim.live();
+  return `<div><b>${l.served}</b>已打到饭</div><div><b>${l.queued}</b>正在排队</div><div><b>${l.avgWait.toFixed(1)}</b>人均排了(分)</div><div><b>${l.wasted}</b>白排队过(人)</div>`;
+}
+function drawCanteens() {
+  if (!anim) return;
+  drawCanteen($("cvBase"), anim.base, false);
+  drawCanteen($("cvPlan"), anim.plan, P.helper);
+  $("liveBase").innerHTML = liveHtml(anim.base);
+  $("livePlan").innerHTML = liveHtml(anim.plan);
+  const t = Math.max(anim.base.t, anim.plan.t);
+  $("clock").textContent = `第 ${Math.floor(t / 60)} 分 ${t % 60} 秒`;
+  if (lastAvg && (t % 15 === 0 || !playing)) drawQueueChart(t / 60);
+}
+function drawQueueChart(cursorMin) {
+  if (!lastAvg) return;
+  const a = lastAvg.base.queueCurve, b = lastAvg.plan.queueCurve, len = Math.max(a.length, b.length);
+  const xs = Array.from({ length: len }, (_, i) => i);
+  lineChart($("queueChart"), [
+    { name: "现状", color: css("--base"), values: xs.map(i => a[i] ?? 0) },
+    { name: "方案", color: css("--plan"), values: xs.map(i => b[i] ?? 0) }
+  ], { W: Math.max(360, $("queueChart").clientWidth || 1100), H: 240, xs, xStep: 10, unit: "人", xLabel: "第一个年级下课后第几分钟", tipX: v => `第 ${v} 分钟`, fmt: v => v.toFixed(0), cursor: cursorMin });
+  $("legD").innerHTML = P.grades.map((g, i) => `<span><i class="box" style="background:${gradeColor(i)}"></i>${esc(g.name)}的同学</span>`).join("")
+    + `<span>窗口上方：剩几份、排几人</span>` + (P.helper ? `<span>窗口顶上色条：提示屏灯色</span>` : "");
+}
+
+// ---------- 调度 ----------
+let timer = 0;
+function scheduleUpdate(kind) {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (kind === "results") { drawResults(); drawAllocation(); drawScan(); return; }
+    drawFlows();
+    computeResults();
+    const wasPlaying = playing; playing = false; cancelAnimationFrame(rafId);
+    newAnimation();
+    if (wasPlaying) { playing = true; lastTs = 0; rafId = requestAnimationFrame(tick); } else $("playBtn").textContent = "播放";
+  }, 250);
+}
+window.addEventListener("resize", () => { drawCanteens(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawFlows(); drawResults(); drawSweep(); drawCanteens(); drawQueueChart(); drawScan(); });
+
+fillForm();
+scheduleUpdate("all");
+
+</script>
+</body>
+</html>
