@@ -144,6 +144,8 @@ select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid 
       <h3>年级和人数</h3>
       <table class="grades"><thead><tr><th>年级</th><th class="num">人数</th><th></th></tr></thead><tbody id="gradeRows"></tbody></table>
       <div class="row"><button id="addGrade">加一个年级</button><span class="muted">放饭顺序按表里从上到下</span></div>
+      <div class="row"><label>预计到食堂用餐</label><input id="diningTotal" type="number" min="1" step="1">人</div>
+      <div class="muted" id="attendanceNote"></div>
       <div class="facts">
         <div class="fact"><b id="fTotal">-</b><span>吃午饭总人数</span></div>
         <div class="fact"><b id="fCap">-</b><span>8 个窗口每分钟约能打</span></div>
@@ -284,10 +286,11 @@ select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid 
 // 逐秒模拟。同一天的同一群同学，分别放进"现状"和"方案"两个食堂，比较才公平。
 const MEAL_LETTERS = "ABCD";
 const DEFAULTS = {
-  grades: [{ name: "初一", n: 420 }, { name: "初二", n: 420 }, { name: "初三", n: 410 }],
+  grades: [{ name: "初中一年级", n: 430 }, { name: "初中二年级", n: 430 }, { name: "初中三年级", n: 430 }, { name: "初中四年级", n: 430 }, { name: "高一", n: 240 }, { name: "高二", n: 240 }, { name: "高三", n: 240 }],
+  diningTotal: 2100,
   numWindows: 8,                 // 4 种套餐 × 每种 2 个窗口
   mealShares: [40, 25, 20, 15],  // 四种套餐各占几成（食堂按这个比例备餐，不作为变量）
-  mealTotal: 1250, stockShares:[25,25,25,25],                      // 备餐比人数多几成（%）
+  mealTotal: 2100, stockShares:[25,25,25,25],
   arriveFirst: 1, arrivePeak: 4, arriveLast: 12, lateShare: 8, lateLast: 25,  // 下课后几分钟到食堂
   serveFast: 9, serveSlow: 15, stuckChance: 0.08, stuckExtraMin: 15, stuckExtraMax: 30, doubleChance: 0,
   switchCost: 10, walkSeconds: 20,
@@ -337,7 +340,13 @@ function cleanParams(P0) {
   P.refreshSeconds = Math.max(1, Math.round(P.refreshSeconds));
   return P;
 }
-function totalStudents(P) { return P.grades.reduce((a, g) => a + g.n, 0); }
+function totalStudents(P) { return Math.min(P.grades.reduce((a, g) => a + g.n, 0), Math.max(1, Math.round(P.diningTotal))); }
+function diningByGrade(P) {
+  const enrolled = P.grades.reduce((a, g) => a + g.n, 0);
+  const ideal = P.grades.map(g => g.n * totalStudents(P) / enrolled), counts = ideal.map(Math.floor);
+  ideal.map((_, i) => i).sort((a, b) => (ideal[b] - counts[b]) - (ideal[a] - counts[a])).slice(0, totalStudents(P) - counts.reduce((a, b) => a + b, 0)).forEach(i => counts[i]++);
+  return counts;
+}
 function avgServe(P) {
   return (P.serveFast + P.serveSlow) / 2 + P.stuckChance * (P.stuckExtraMin + P.stuckExtraMax) / 2;
 }
@@ -351,11 +360,12 @@ function portionsByMeal(P) {
 // 生成"今天来吃饭的一群人"：每人属于哪个年级、下课后几秒到、口味、打饭要几秒。
 // alloc 可选：{ portions: [A,B,C,D 各几份], windows: ["A","A",…] }，不给就按默认（按比例备餐、每种 2 个窗口）
 function makeDay(P, seed, alloc) {
+  const attending = diningByGrade(P);
   const r = makeRng(seed);
   const meals = MEAL_LETTERS.split("");
   const students = [];
   P.grades.forEach((g, gi) => {
-    for (let k = 0; k < g.n; k++) {
+    for (let k = 0; k < attending[gi]; k++) {
       const late = r() < P.lateShare / 100;
       const minute = late ? uniform(r, P.arriveLast, P.lateLast) : triangular(r, P.arriveFirst, P.arriveLast, P.arrivePeak);
       let x = r(), first = meals[meals.length - 1];
@@ -618,10 +628,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = { allocati
 <script>
 // ===== 界面 =====
 const $ = id => document.getElementById(id);
-const STORE = "canteen-school-lab-v1";
+const STORE = "canteen-school-lab-v2-2100";
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const gradeColor = gi => css(`--g${(gi % 6) + 1}`);
-const MAX_GRADES = 6;
+const MAX_GRADES = 7;
 
 let P = loadParams();
 function loadParams() {
@@ -636,7 +646,7 @@ function saveParams() {
 
 // ---------- 参数和表单 ----------
 const NUM_FIELDS = ["serveFast", "serveSlow", "arriveFirst", "arrivePeak", "arriveLast", "lateShare", "lateLast",
-  "lunchMinutes", "eatMinutes", "stuckExtraMin", "stuckExtraMax", "switchCost", "walkSeconds", "mealTotal", "days",
+  "lunchMinutes", "eatMinutes", "stuckExtraMin", "stuckExtraMax", "switchCost", "walkSeconds", "mealTotal", "diningTotal", "days",
   "gap", "followRate", "refreshSeconds", "tasteCostSeconds", "leftoverShare", "portionGrams"];
 
 function fillForm() {
@@ -650,6 +660,7 @@ function fillForm() {
   renderGrades();
 }
 function renderGrades() {
+  $("attendanceNote").textContent = "在校共 " + P.grades.reduce((a, g) => a + g.n, 0) + " 人；模拟用餐 " + totalStudents(P) + " 人。暂无分年级实测人数，暂按在校人数比例分配：" + diningByGrade(P).join("、") + " 人。";
   $("gradeRows").innerHTML = P.grades.map((g, i) => `
     <tr><td><i class="dot" style="background:${gradeColor(i)}"></i><input type="text" data-gname="${i}" value="${esc(g.name)}"></td>
     <td class="num"><input type="number" data-gn="${i}" min="0" step="10" value="${g.n}"> 人</td>
@@ -670,6 +681,7 @@ function readForm() {
     n: parseInt(document.querySelector(`[data-gn="${i}"]`).value) || 0
   }));
   P = cleanParams(raw);
+  $("attendanceNote").textContent = "在校共 " + P.grades.reduce((a, g) => a + g.n, 0) + " 人；模拟用餐 " + totalStudents(P) + " 人，按在校人数比例分配：" + diningByGrade(P).join("、") + " 人。";
   saveParams();
 }
 
