@@ -270,7 +270,7 @@ select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid 
           <label>从</label><input type="number" id="scanFrom"><label>到</label><input type="number" id="scanTo">
           <label>分</label><input type="number" id="scanSteps" min="2" max="21" value="6"><label>档，每档</label><input type="number" id="scanDays" min="1" max="50" value="8"><label>天</label>
           <label>看</label><select id="scanMetric"></select>
-          <button class="primary" id="scanBtn">开始</button><button id="scanCopy" disabled>复制结果（可贴进 Excel）</button><span class="progress" id="scanProg"></span>
+          <button class="primary" id="scanBtn">开始</button><button id="scanCopy" disabled>复制结果（可贴进 Excel）</button><button id="scanDownload" disabled>下载结果（Excel可打开）</button><span class="progress" id="scanProg"></span>
         </div>
         <div class="finding" id="find3">选好条件后点“开始”。</div>
         <div class="legend"><span><i style="background:var(--base)"></i>现状：一起下课、凭感觉排队</span><span><i style="background:var(--plan)"></i>方案（B 栏设置）</span></div>
@@ -1016,6 +1016,7 @@ function invalidateScan() {
   scanToken++;
   scanData = null;
   $("scanCopy").disabled = true;
+  $("scanDownload").disabled = true;
   $("scanBtn").disabled = false;
   $("scanRows").innerHTML = "";
   $("scanChart").innerHTML = "";
@@ -1041,7 +1042,7 @@ function computeScan() {
     rows.push({ base: averageResults(base), plan: averageResults(plan) }); i++;
     $("scanProg").textContent = `已算 ${i}/${n} 档 × ${days} 天`;
     if (i < n) return setTimeout(chunk, 0);
-    $("scanBtn").disabled = false; $("scanCopy").disabled = false;
+    $("scanBtn").disabled = false; $("scanCopy").disabled = false; $("scanDownload").disabled = false;
     scanData = { sp, xs, rows, days, params };
     drawScan();
   }
@@ -1073,12 +1074,29 @@ function drawScan() {
   }).join("");
   $("scanContext").textContent = `每档${days}个模拟日，使用同一批随机种子；用餐${totalStudents(params)}人、备餐${params.mealTotal}份、午休${params.lunchMinutes}分钟。表格、曲线、复制数据使用同一次扫描，均为模拟结果。`;
 }
-$("scanCopy").onclick = () => {
-  if (!scanData) return;
+function scanText() {
   const { sp, xs, rows } = scanData;
   const head = [sp.label].concat(METRICS.flatMap(m => [`现状-${m.label}`, `方案-${m.label}`])).join("\t");
   const lines = xs.map((x, i) => [x].concat(METRICS.flatMap(m => [rows[i].base[m.key], rows[i].plan[m.key]].map(v => m.key === "fav" ? (v * 100).toFixed(1) : (+v).toFixed(2)))).join("\t"));
-  navigator.clipboard.writeText([head].concat(lines).join("\n")).then(() => { $("scanProg").textContent = "已复制，可以直接贴进 Excel"; });
+  return [head].concat(lines).join("\r\n");
+}
+$("scanCopy").onclick = async () => {
+  if (!scanData) return;
+  try {
+    await navigator.clipboard.writeText(scanText());
+    $("scanProg").textContent = "已复制，可以直接贴进 Excel";
+  } catch {
+    $("scanProg").textContent = "浏览器未允许复制，请点“下载结果”，用 Excel 打开。";
+  }
+};
+$("scanDownload").onclick = () => {
+  if (!scanData) return;
+  const url = URL.createObjectURL(new Blob(["\uFEFF", scanText()], {type:"text/tab-separated-values;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url; link.download = "午餐模拟扫描结果.tsv";
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("scanProg").textContent = "已下载结果，用 Excel 打开即可。";
 };
 
 // ---------- D：同屏动画 ----------
