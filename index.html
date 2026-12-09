@@ -136,6 +136,17 @@ select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid 
   <div class="sub">研究两件事：年级错峰下课、门口的选窗提示屏，能让大家少排多久队。所有数字均为模拟，不是学校实测。等待从进场排队开始，错峰前不计入。</div>
 </header>
 
+<section class="card" style="margin:8px 20px" id="models">
+  <div class="head"><h2>模型实验室</h2><button class="primary" id="compareModels">比较六种情景</button></div>
+  <div class="row">
+    <label>学生怎样到达 <select id="arrivalModel"><option value="peak">集中到达</option><option value="even">均匀随机到达</option><option value="group">结伴到达</option></select></label>
+    <label>打饭速度 <select id="serviceModel"><option value="vary">有快有慢，偶尔停顿</option><option value="fixed">固定节奏</option></select></label>
+    <label>显示屏怎样推荐 <select id="ruleModel"><option value="balanced">等待与口味兼顾</option><option value="shortest">队伍最短</option><option value="quick">预计等待最短</option><option value="taste">首选套餐优先</option></select></label>
+  </div>
+  <div class="sub" id="modelText"></div>
+  <div class="muted">现状和方案采用相同的客流与打饭模型。推荐规则只影响 B 栏启用显示屏后采纳建议的人。各组均保留晚到比例。</div>
+  <div id="modelOutput" aria-live="polite" style="overflow:auto"></div>
+</section>
 <div class="layout">
   <!-- 左栏：A 基础条件、B 方案 -->
   <div class="col">
@@ -197,7 +208,7 @@ select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid 
         <div class="row"><label>看屏并照着选的同学</label><input type="range" id="followRange" min="0" max="100" step="5"><input type="number" id="followRate" min="0" max="100" step="5"><label>%</label></div>
         <div class="row"><label>屏幕每</label><input type="number" id="refreshSeconds" min="1" step="1"><label>秒刷新一次</label></div>
         <div class="row"><label>看屏时，为了吃最想吃的，愿意多等</label><input type="number" id="tasteCostSeconds" min="0" step="10"><label>秒</label></div>
-        <div class="muted">屏上每个窗口亮灯：<span style="color:var(--st-green)">●</span> 绿灯放心排，<span style="color:var(--st-yellow)">●</span> 黄灯慢或份数偏少，<span style="color:var(--st-red)">●</span> 红灯排到可能卖光。看屏的同学避开红灯，在预计等待短、口味合适的窗口里挑。</div>
+        <div class="muted">绿灯表示余量较足，黄灯表示慢或余量偏少，红灯表示可能售罄。看屏者优先避开红灯，再按所选规则排队。</div>
       </div>
     </section>
   </div>
@@ -288,6 +299,7 @@ select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid 
 // 逐秒模拟。同一天的同一群同学，分别放进"现状"和"方案"两个食堂，比较才公平。
 const MEAL_LETTERS = "ABCD";
 const DEFAULTS = {
+  arrivalModel: "peak", serviceModel: "vary", ruleModel: "balanced",
   grades: [{ name: "初中一年级", n: 430 }, { name: "初中二年级", n: 430 }, { name: "初中三年级", n: 430 }, { name: "初中四年级", n: 430 }, { name: "高一", n: 240 }, { name: "高二", n: 240 }, { name: "高三", n: 240 }],
   diningTotal: 2100,
   numWindows: 8,                 // 4 种套餐 × 每种 2 个窗口
@@ -366,16 +378,23 @@ function makeDay(P, seed, alloc) {
   const r = makeRng(seed);
   const meals = MEAL_LETTERS.split("");
   const students = [];
+  const groupRandom = makeRng(seed + 90317);
   P.grades.forEach((g, gi) => {
+    let groupMinute = 0;
     for (let k = 0; k < attending[gi]; k++) {
       const late = r() < P.lateShare / 100;
-      const minute = late ? uniform(r, P.arriveLast, P.lateLast) : triangular(r, P.arriveFirst, P.arriveLast, P.arrivePeak);
+      if (k % 30 === 0) groupMinute = triangular(groupRandom, P.arriveFirst, P.arriveLast, P.arrivePeak);
+      let minute = late ? uniform(r, P.arriveLast, P.lateLast) : P.arrivalModel === "even" ? uniform(r, P.arriveFirst, P.arriveLast) : triangular(r, P.arriveFirst, P.arriveLast, P.arrivePeak);
+      if (!late && P.arrivalModel === "group") minute = clamp(groupMinute + uniform(groupRandom, -0.25, 0.25), P.arriveFirst, P.arriveLast);
       let x = r(), first = meals[meals.length - 1];
       for (let j = 0; j < meals.length; j++) { x -= P.mealWeights[j]; if (x < 0) { first = meals[j]; break; } }
       const taste = [first].concat(shuffle(meals.filter(m => m !== first), r));
       const rank = {}; taste.forEach((m, j) => { rank[m] = j; });
       let serve = uniform(r, P.serveFast, P.serveSlow);
-      if (r() < P.stuckChance) serve += uniform(r, P.stuckExtraMin, P.stuckExtraMax);
+      const delay = r() < P.stuckChance;
+      const extra = uniform(r, P.stuckExtraMin, P.stuckExtraMax);
+      if (delay) serve += extra;
+      if (P.serviceModel === "fixed") serve = avgServe(P);
       students.push({ grade: gi, offset: Math.floor(minute * 60), taste, rank, serveTime: serve, double: r() < P.doubleChance, look: r() });
     }
   });
@@ -447,7 +466,9 @@ class Sim {
     if (!pool.length) pool = open;
     let best = -1, bs = Infinity;
     for (const i of pool) {
-      const v = sc[i].T + P.tasteCostSeconds * s.rank[this.W[i].meal];
+      const rank = s.rank[this.W[i].meal];
+      const v = P.ruleModel === "shortest" ? sc[i].N : P.ruleModel === "quick" ? sc[i].T :
+        P.ruleModel === "taste" ? rank * 1e8 + sc[i].T : sc[i].T + P.tasteCostSeconds * rank;
       if (v < bs) { bs = v; best = i; }
     }
     return best;
@@ -472,11 +493,11 @@ class Sim {
     for (const w of this.W) {
       if (w.serving >= 0) {
         w.timeLeft -= 1;
-        if (w.timeLeft <= 0) { w.hist.push(st[w.serving].serveTime); w.serving = -1; }
+        if (w.timeLeft <= 0) { w.finishedAt = t; w.hist.push(st[w.serving].serveTime); w.serving = -1; }
       }
       if (w.serving < 0 && w.q.length && this.left(w) > 0) {
         const i = w.q.shift(), s = st[i], m = w.meal;
-        w.serving = i; w.timeLeft = s.serveTime; s.start = t; s.got = m;
+        w.serving = i; w.timeLeft = s.serveTime + (w.finishedAt === t ? w.timeLeft : 0); s.start = t; s.got = m;
         this.mealLeft[m] -= Math.min(s.double ? 2 : 1, this.mealLeft[m]);
         if (this.mealLeft[m] === 0) this.soldOut(m);
       }
@@ -652,6 +673,7 @@ const NUM_FIELDS = ["serveFast", "serveSlow", "arriveFirst", "arrivePeak", "arri
   "gap", "followRate", "refreshSeconds", "tasteCostSeconds", "leftoverShare", "portionGrams"];
 
 function fillForm() {
+  for (const key of ["arrivalModel","serviceModel","ruleModel"]) $(key).value = P[key];
   for(let i=0;i<4;i++){ $("taste"+i).value=P.mealShares[i]; $("stock"+i).value=P.stockShares[i]; }
   for (const k of NUM_FIELDS) $(k).value = P[k];
   $("stuckPct").value = Math.round(P.stuckChance * 100);
@@ -673,6 +695,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<":
 
 function readForm() {
   const raw = Object.assign({}, P);
+  for (const key of ["arrivalModel","serviceModel","ruleModel"]) raw[key] = $(key).value;
   for (const k of NUM_FIELDS) { const v = parseFloat($(k).value); if (!isNaN(v)) raw[k] = v; }
   raw.mealShares=[0,1,2,3].map(i=>Math.max(1,Number($("taste"+i).value)||1)); raw.stockShares=[0,1,2,3].map(i=>Math.max(1,Number($("stock"+i).value)||1));raw.mealTotal=Math.max(1,Math.round(raw.mealTotal));
   raw.stuckChance = (parseFloat($("stuckPct").value) || 0) / 100;
@@ -687,6 +710,28 @@ function readForm() {
   saveParams();
 }
 
+for (const key of ["arrivalModel","serviceModel","ruleModel"]) $(key).onchange = () => { readForm(); scheduleUpdate("all"); };
+let modelRun = 0;
+$("compareModels").onclick = () => {
+  const token = ++modelRun, settings = cleanParams(P), days = Math.max(1, Math.min(10, Math.round(settings.days)));
+  const cases = ["peak","even","group"].flatMap(arrivalModel => ["vary","fixed"].map(serviceModel => ({arrivalModel,serviceModel})));
+  const output = $("modelOutput"), results = [];
+  const step = () => {
+    if (token !== modelRun) return;
+    const config = {...settings,...cases[results.length]}, base = [], plan = [];
+    for (let day = 0; day < days; day++) {
+      const pair = runDay(config, settings.seed + day);
+      base.push(pair.base); plan.push(pair.plan);
+    }
+    results.push({config, base:averageResults(base), plan:averageResults(plan)});
+    output.textContent = "正在比较 " + results.length + " / 6";
+    if (results.length < 6) return setTimeout(step, 0);
+    const label = key => key === "peak" ? "集中" : key === "even" ? "均匀" : "结伴";
+    output.innerHTML = '<h3>每种情景模拟 ' + days + ' 天，按天取平均</h3><table><thead><tr><th>客流</th><th>打饭</th><th>现状等候（分）</th><th>方案等候（分）</th><th>少等（分）</th><th>方案用餐时间不足（人）</th><th>方案首选率</th></tr></thead><tbody>' +
+      results.map(({config,base,plan}) => '<tr><td>'+label(config.arrivalModel)+'</td><td>'+(config.serviceModel==="fixed"?"固定":"波动")+'</td><td>'+base.avg.toFixed(2)+'</td><td>'+plan.avg.toFixed(2)+'</td><td>'+(base.avg-plan.avg).toFixed(2)+'</td><td>'+plan.short.toFixed(1)+'</td><td>'+(100*plan.fav).toFixed(1)+'%</td></tr>').join("") + '</tbody></table><p>六种情景中，方案有 '+results.filter(row=>row.plan.avg<row.base.avg).length+' 种缩短了等待，其中 '+results.filter(row=>row.plan.avg<row.base.avg && row.plan.short<=row.base.short).length+' 种同时没有增加用餐时间不足的人数。</p>';
+  };
+  step();
+};
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "gapRange") $("gap").value = t.value;
@@ -806,7 +851,7 @@ function gradeLegend(el) {
 function planName() {
   const a = [];
   a.push(P.stagger ? `错开 ${P.gap} 分钟下课` : "一起下课");
-  a.push(P.helper ? `小助手（${P.followRate}% 看屏）` : "凭感觉排队");
+  a.push(P.helper ? $("ruleModel").selectedOptions[0].textContent + "（" + P.followRate + "% 看屏）" : "凭感觉排队");
   return "方案：" + a.join(" · ");
 }
 function drawFlows() {
@@ -1194,6 +1239,11 @@ function drawQueueChart(cursorMin) {
 // ---------- 调度 ----------
 let timer = 0;
 function scheduleUpdate(kind) {
+  modelRun++;
+  $("modelOutput").textContent = "";
+  const arrival = P.arrivalModel === "peak" ? "多数人集中在高峰附近。" : P.arrivalModel === "even" ? "到达区间内各时刻机会相同。" : "每30人一组，正常到达者在组内中心时刻前后15秒进场。";
+  $("modelText").textContent = arrival + (P.serviceModel === "fixed" ? "每份固定用时 " + avgServe(P).toFixed(1) + " 秒，含平均停顿。" : "每份打饭用时随机，按设定概率额外停顿。") + " 两种节奏均按秒推进。";
+  $("tasteCostSeconds").disabled = P.ruleModel !== "balanced";
   invalidateScan();
   clearTimeout(timer);
   timer = setTimeout(() => {
