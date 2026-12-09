@@ -137,7 +137,16 @@ select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid 
 </header>
 
 <section class="card" style="margin:8px 20px" id="models">
-  <div class="head"><h2>模型实验室</h2><button class="primary" id="compareModels">比较六种情景</button></div>
+  <div class="head"><h2>数学模型实验　错峰越久，排队就越短吗？</h2></div>
+  <div class="row"><label>计算方法 <select id="mathChoice"><option value="all">三种模型同图对照</option><option value="0">一元线性回归</option><option value="1">离散时间排队递推</option><option value="2">逐人逐秒仿真</option></select></label><button class="primary" id="mathGo">运行数学实验</button><span class="sub" id="mathState"></span></div>
+  <div class="sub" id="mathHint"></div>
+  <div id="mathLegend" class="legend"></div><div class="chart" id="mathPlot"></div>
+  <div id="mathTable" style="overflow:auto"></div>
+  <div id="mathFinding" aria-live="polite" class="sub"></div>
+  <details><summary>实验怎么做，误差怎么算</summary>
+  <p>横轴为相邻年级的错峰间隔，纵轴为进场到开始打饭的平均分钟数。实验依次试 0、3、6、9、12、15 分钟，覆盖 B 栏的错峰设置，保留显示屏设置。下方 C、D、E 继续使用逐人仿真。</p>
+  <p>前 4 个模拟日用来拟合直线，另 3 个模拟日检验。递推和逐人仿真共用检验日的到达记录。递推把八窗当作一条共用队伍，忽略口味、换队和显示屏。用各档平均等待与逐人仿真之差的绝对值求平均，只衡量模型间差异。真实预测误差仍需现场计时验证。</p></details>
+  <div class="head"><h3>模拟条件</h3><button id="compareModels">比较六种情景</button></div>
   <div class="row">
     <label>学生怎样到达 <select id="arrivalModel"><option value="peak">集中到达</option><option value="even">均匀随机到达</option><option value="group">结伴到达</option></select></label>
     <label>打饭速度 <select id="serviceModel"><option value="vary">有快有慢，偶尔停顿</option><option value="fixed">固定节奏</option></select></label>
@@ -1237,8 +1246,70 @@ function drawQueueChart(cursorMin) {
 }
 
 // ---------- 调度 ----------
+const methods = ["一元线性回归","离散时间排队递推","逐人逐秒仿真"];
+const methodNotes = ["用直线估计每多错开一分钟，平均等待改变多少。负预测按零显示。","每分钟末排队人数＝上分钟积压＋本分钟到达－可服务人数，最低为零。累加每分钟排队人数再除以总人数，近似得到人均等待。","逐秒跟踪每个人的进场、选窗、换队和开始打饭，重复模拟多个午餐日。"];
+let mathToken = 0, mathResults = null;
+function fluidWait(settings, day) {
+  const bins = [], capacity = capacityPerMinute(settings);
+  for (const student of day.students) {
+    const minute = Math.floor((student.offset + releaseSecond(settings, student.grade, true)) / 60);
+    bins[minute] = (bins[minute] || 0) + 1;
+  }
+  let queue = 0, area = 0;
+  for (const count of bins) {
+    queue = Math.max(0, queue + (count || 0) - capacity);
+    area += queue;
+  }
+  const tail = Math.floor(queue / capacity);
+  area += tail * queue - capacity * tail * (tail + 1) / 2;
+  return area / day.students.length;
+}
+function fitWait(rows) {
+  const mean = values => values.reduce((sum,value)=>sum+value,0)/values.length;
+  const center = mean(rows.map(row=>row.gap)), average = mean(rows.map(row=>row.train));
+  const slope = rows.reduce((sum,row)=>sum+(row.gap-center)*(row.train-average),0)/rows.reduce((sum,row)=>sum+(row.gap-center)**2,0);
+  const intercept = average - slope*center;
+  for (const row of rows) row.values = [Math.max(0, intercept+slope*row.gap),row.fluid,row.agent];
+  return {rows,slope,intercept};
+}
+function drawMath() {
+  const choice = $("mathChoice").value, selected = choice==="all" ? [0,1,2] : [+choice];
+  $("mathHint").textContent = choice==="all" ? "同一批到达记录，比较直线、逐分钟递推和逐人模拟给出的等待时间。" : methodNotes[+choice];
+  if (!mathResults) return;
+  const {rows,slope,intercept} = mathResults;
+  const series = selected.map(index=>({name:methods[index],color:css(["--g2","--g3","--plan"][index]),values:rows.map(row=>row.values[index])}));
+  $("mathLegend").innerHTML = series.map(item=>'<span><i style="background:'+item.color+'"></i>'+item.name+'</span>').join("");
+  lineChart($("mathPlot"),series,{W:Math.max(360,$("mathPlot").clientWidth),H:225,xs:rows.map(row=>row.gap),xStep:3,dots:true,unit:"等待（分钟）",xLabel:"相邻年级错峰（分钟）"});
+  $("mathTable").innerHTML = '<table><thead><tr><th>错峰间隔</th>'+series.map(item=>'<th>'+item.name+'（分）</th>').join("")+'<th>逐人仿真中用餐时间不足（人/天）</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+row.gap+' 分钟</td>'+selected.map(index=>'<td>'+row.values[index].toFixed(2)+'</td>').join("")+'<td>'+row.short.toFixed(1)+'</td></tr>').join("")+'</tbody></table>';
+  const diff = index => (rows.reduce((sum,row)=>sum+Math.abs(row.values[index]-row.agent),0)/rows.length).toFixed(2);
+  $("mathFinding").textContent = (selected.includes(0) ? "拟合直线为 y = "+intercept.toFixed(2)+(slope<0?" − ":" + ")+Math.abs(slope).toFixed(2)+"x，x 为错峰分钟数。 " : "")+selected.filter(index=>index!==2).map(index=>methods[index]+"与逐人仿真的平均绝对差为 "+diff(index)+" 分钟。").join("")+" 数据来自模拟。请同时比较各档吃饭时间不足的人数。";
+}
+$("mathChoice").onchange = drawMath;
+$("mathGo").onclick = () => {
+  const token = ++mathToken, params = cleanParams(P), rows = [];
+  if(totalStudents(params)>params.mealTotal){$("mathState").textContent="三模型对比需要每人有餐，请增加备餐份数。";return;}
+  function step(){
+    if(token!==mathToken)return;
+    const settings = {...params,stagger:true,gap:rows.length*3};
+    const row = {gap:settings.gap,train:0,fluid:0,agent:0,short:0};
+    for(let dayIndex=0;dayIndex<7;dayIndex++){
+      const day = makeDay(settings,settings.seed+dayIndex);
+      const result = new Sim(settings,day,{stagger:true,helper:settings.helper}).runToEnd().result();
+      if(dayIndex<4) row.train+=result.avg/4;
+      else {row.fluid+=fluidWait(settings,day)/3;row.agent+=result.avg/3;row.short+=result.short/3;}
+    }
+    rows.push(row);
+    $("mathState").textContent=rows.length+" / 6 档 · 4 天拟合，3 天检验";
+    if(rows.length<6)return setTimeout(step,0);
+    mathResults=fitWait(rows);drawMath();
+  }
+  step();
+};
 let timer = 0;
 function scheduleUpdate(kind) {
+  mathToken++; mathResults=null;
+  for(const id of ["mathLegend","mathPlot","mathTable","mathFinding","mathState"]) $(id).textContent="";
+  drawMath();
   modelRun++;
   $("modelOutput").textContent = "";
   const arrival = P.arrivalModel === "peak" ? "多数人集中在高峰附近。" : P.arrivalModel === "even" ? "到达区间内各时刻机会相同。" : "每30人一组，正常到达者在组内中心时刻前后15秒进场。";
