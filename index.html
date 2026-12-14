@@ -73,14 +73,26 @@
   .btn:hover { border-color: var(--muted); }
   .btn.pri { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
 
-  /* 主体双栏 */
-  .workspace { display: grid; grid-template-columns: 376px minmax(0, 1fr); gap: 13px; align-items: start; }
-  @media (max-width: 1120px) { .workspace { grid-template-columns: 1fr; } }
-  .col-stack { display: flex; flex-direction: column; gap: 12px; }
+  /* 主体三行宽屏布局 */
+  .purpose-banner {
+    background: var(--m2-bg); border: 1px solid var(--m2-bd); border-left: 4px solid var(--m2);
+    border-radius: 11px; padding: 9px 14px; font-size: 12.8px; line-height: 1.55;
+  }
+  .purpose-banner b.pt { color: var(--m2); font-size: 13.5px; display: block; margin-bottom: 3px; }
+  .row-ctrl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  .row-main { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .row-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  @media (max-width: 1180px) {
+    .row-ctrl { grid-template-columns: 1fr; }
+    .row-main { grid-template-columns: 1fr; }
+    .row-charts { grid-template-columns: 1fr; }
+  }
+  .two-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+  .sub-panel { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 
   .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .sec-head h2, .sec-head h3 { margin: 0; font-size: 14px; font-weight: 700; }
-  .badge { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--sub); color: var(--ink2); }
+  .badge { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--sub); color: var(--ink2); white-space: nowrap; flex-shrink: 0; }
 
   /* 三模型控制卡片 */
   .model-card { border-radius: 9px; padding: 8px 10px; margin-bottom: 7px; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
@@ -126,8 +138,8 @@
 
   /* 表格 */
   table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  table.cmp th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 6px; border-bottom: 1px solid var(--line); font-size: 12px; }
-  table.cmp td { padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  table.cmp th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 5px; border-bottom: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
+  table.cmp td { padding: 7px 5px; border-bottom: 1px solid var(--line); }
   table.cmp th.r, table.cmp td.r { text-align: right; }
 
   /* 现场双食堂动画沙盘 */
@@ -189,310 +201,299 @@
     </div>
   </header>
 
-  <div class="workspace">
-    <!-- ==================== 左栏：A 基础数据(最上) + B 调控方案 + M 模型控制台 ==================== -->
-    <aside class="col-stack">
+  <!-- 课题现实意义与改善目标 -->
+  <section class="purpose-banner">
+    <b class="pt">课题现实意义与改善目标</b>
+    <div>• <b>现实痛点</b>：全校 7 个年级 2100 人午间同时涌入 8 个窗口，门口瞬间排起超 1500 人长队、人均干等约 24 分钟，盲目选窗极易排到售罄“白排队”，严重压缩同学宝贵午休时间。</div>
+    <div>• <b>改善目标</b>：在不花钱扩建食堂的前提下，通过<b>合理分批错峰下课</b>与<b>门口选窗指示屏引导</b>，将排队时间压降 70% 以上、大幅减少白排队，并用三种递进数学模型检验方案在真实随机波动下的可靠性。</div>
+  </section>
 
-      <!-- A 校园基础条件（置于左侧最上方） -->
-      <section class="card">
-        <div class="sec-head">
-          <h2>A　校园基础条件（基础数据）</h2>
-          <button class="btn" style="padding:3px 8px;font-size:12px" onclick="resetDefaults()">恢复默认</button>
+  <!-- 顶部动态发现条 -->
+  <div id="mainFinding" class="card finding-banner">正在计算三种数据模型结果…</div>
+
+  <!-- ==================== 第一行：A 基础数据 | B 调控方案 | M 三模型控制 ==================== -->
+  <div class="row-ctrl">
+
+    <!-- A 校园基础条件 -->
+    <section class="card">
+      <div class="sec-head">
+        <h2>A　校园基础条件（基础数据）</h2>
+        <button class="btn" style="padding:3px 8px;font-size:12px" onclick="resetDefaults()">恢复默认</button>
+      </div>
+
+      <div class="g-grid num">
+        <label class="g-box"><span>初一(人)</span><input id="g0" type="number" min="0" max="1200" value="430" step="10" onchange="runAll()"></label>
+        <label class="g-box"><span>初二(人)</span><input id="g1" type="number" min="0" max="1200" value="430" step="10" onchange="runAll()"></label>
+        <label class="g-box"><span>初三(人)</span><input id="g2" type="number" min="0" max="1200" value="430" step="10" onchange="runAll()"></label>
+        <label class="g-box"><span>初四(人)</span><input id="g3" type="number" min="0" max="1200" value="430" step="10" onchange="runAll()"></label>
+        <label class="g-box"><span>高一(人)</span><input id="g4" type="number" min="0" max="1200" value="240" step="10" onchange="runAll()"></label>
+        <label class="g-box"><span>高二(人)</span><input id="g5" type="number" min="0" max="1200" value="240" step="10" onchange="runAll()"></label>
+        <label class="g-box"><span>高三(人)</span><input id="g6" type="number" min="0" max="1200" value="240" step="10" onchange="runAll()"></label>
+        <label class="g-box hi"><span>到食堂用餐</span><input id="diningTot" type="number" min="0" max="8400" value="2100" step="50" onchange="runAll()"></label>
+      </div>
+      <div id="enrollNote" class="note-foot num" style="margin-top:2px"></div>
+
+      <div class="two-grid num">
+        <label class="g-box"><span>开放窗口(个)</span><input id="winCount" type="number" min="4" max="20" step="2" value="8" onchange="runAll()"></label>
+        <div class="g-box"><span>当前总打饭能力</span><b id="capMini" style="font-size:12.5px">40.0 / 34.8 人/分</b></div>
+      </div>
+
+      <details style="margin-top:8px;border-top:1px solid var(--line)">
+        <summary>次要背景参数（打饭秒数与弱化后的窗口冷热偏科度）</summary>
+        <div style="padding-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink2)">
+          <div class="ctrl-row" style="margin:0">
+            <span>正常打饭最快 ~ 最慢（秒）</span>
+            <span><input id="svFast" type="number" min="4" max="25" value="9" onchange="runAll()" style="width:46px"> ~ <input id="svSlow" type="number" min="5" max="35" value="15" onchange="runAll()" style="width:46px"></span>
+          </div>
+          <div class="ctrl-row" style="margin:0">
+            <span>偶发卡顿概率（%）· 额外耗时15~30秒</span>
+            <input id="stuckPct" type="number" min="0" max="35" value="8" onchange="runAll()" style="width:52px">
+          </div>
+          <div class="ctrl-row" style="margin:0">
+            <span>未看屏时的窗口自然冷热不均度</span>
+            <select id="biasLevel" onchange="runAll()">
+              <option value="0">完全均匀（完全忽略口味）</option>
+              <option value="1" selected>轻度偏科（默认弱化背景）</option>
+              <option value="2">明显扎堆（热门窗口偏多）</option>
+            </select>
+          </div>
         </div>
+      </details>
+    </section>
 
-        <div class="g-grid num">
-          <label class="g-box"><span>初一(人)</span><input id="g0" type="number" min="0" max="3000" value="430" step="10" onchange="runAll()"></label>
-          <label class="g-box"><span>初二(人)</span><input id="g1" type="number" min="0" max="3000" value="430" step="10" onchange="runAll()"></label>
-          <label class="g-box"><span>初三(人)</span><input id="g2" type="number" min="0" max="3000" value="430" step="10" onchange="runAll()"></label>
-          <label class="g-box"><span>初四(人)</span><input id="g3" type="number" min="0" max="3000" value="430" step="10" onchange="runAll()"></label>
-          <label class="g-box"><span>高一(人)</span><input id="g4" type="number" min="0" max="3000" value="240" step="10" onchange="runAll()"></label>
-          <label class="g-box"><span>高二(人)</span><input id="g5" type="number" min="0" max="3000" value="240" step="10" onchange="runAll()"></label>
-          <label class="g-box"><span>高三(人)</span><input id="g6" type="number" min="0" max="3000" value="240" step="10" onchange="runAll()"></label>
-          <label class="g-box hi"><span>到食堂用餐</span><input id="diningTot" type="number" min="0" max="21000" value="2100" step="50" onchange="runAll()"></label>
+    <!-- B 排队调控方案 -->
+    <section class="card">
+      <div class="sec-head">
+        <h2>B　排队调控方案（同步输入三种模型）</h2>
+      </div>
+
+      <div class="subbox" style="margin-bottom:8px">
+        <div class="ctrl-row" style="margin-top:0">
+          <label style="font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+            <input id="useStagger" type="checkbox" checked onchange="runAll()" style="width:15px;height:15px">
+            <span>策略一：年级错峰下课</span>
+          </label>
+          <span id="bellSpan" class="num" style="color:var(--m2);font-weight:600">0~40分 · 3批</span>
         </div>
-        <div id="enrollNote" class="note-foot num" style="margin-top:2px"></div>
-
-        <div class="tri-grid num">
-          <label class="g-box"><span>开放窗口(个)</span><input id="winCount" type="number" min="4" max="20" step="2" value="8" onchange="runAll()"></label>
-          <label class="g-box"><span>午休总长(分)</span><input id="lunchMin" type="number" min="45" max="110" step="5" value="70" onchange="runAll()"></label>
-          <label class="g-box"><span>最少吃饭(分)</span><input id="eatMin" type="number" min="15" max="35" step="5" value="20" onchange="runAll()"></label>
+        <div>
+          <label style="display:block;margin:7px 0">分批方式 <select id="batchMode" onchange="changeBatchMode()"><option value="223">2+2+3 三批次（推荐）</option><option value="43">4+3 两批次（初高中）</option><option value="7">7批逐一错峰（对照）</option></select></label>
         </div>
+        <div id="batchDescription" class="note-foot"></div>
+        <div class="ctrl-row" style="margin-bottom:0">
+          <span style="color:var(--muted)">相邻批次错开</span>
+          <input id="gapRange" type="range" min="0" max="30" step="1" value="20" oninput="document.getElementById('gapNum').value=this.value;scheduleRun()">
+          <input id="gapNum" type="number" min="0" max="30" step="1" value="20" onchange="runAll()">
+          <span>分钟</span>
+        </div>
+      </div>
 
-        <details style="margin-top:8px;border-top:1px solid var(--line)">
-          <summary>次要背景参数（打饭秒数与弱化后的窗口冷热偏科度）</summary>
-          <div style="padding-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink2)">
-            <div class="ctrl-row" style="margin:0">
-              <span>正常打饭最快 ~ 最慢（秒）</span>
-              <span><input id="svFast" type="number" min="4" max="25" value="9" onchange="runAll()" style="width:46px"> ~ <input id="svSlow" type="number" min="5" max="35" value="15" onchange="runAll()" style="width:46px"></span>
-            </div>
-            <div class="ctrl-row" style="margin:0">
-              <span>偶发卡顿概率（%）· 额外耗时15~30秒</span>
-              <input id="stuckPct" type="number" min="0" max="35" value="8" onchange="runAll()" style="width:52px">
-            </div>
-            <div class="ctrl-row" style="margin:0">
-              <span>未看屏时的窗口自然冷热不均度</span>
-              <select id="biasLevel" onchange="runAll()">
-                <option value="0">完全均匀（完全忽略口味）</option>
-                <option value="1" selected>轻度偏科（默认弱化背景）</option>
-                <option value="2">明显扎堆（热门窗口偏多）</option>
+      <div class="subbox">
+        <div class="ctrl-row" style="margin-top:0">
+          <label style="font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+            <input id="useHelper" type="checkbox" checked onchange="runAll()" style="width:15px;height:15px">
+            <span>策略二：门口选窗提示屏（队列均衡引导）</span>
+          </label>
+        </div>
+        <div class="ctrl-row" style="margin-bottom:0">
+          <span style="color:var(--muted)">看屏选最短且有余量队伍</span>
+          <input id="followRange" type="range" min="0" max="100" step="10" value="70" oninput="document.getElementById('followOut').textContent=this.value+'%';scheduleRun()">
+          <b id="followOut" class="num" style="width:36px;text-align:right">70%</b>
+        </div>
+      </div>
+    </section>
+
+    <!-- M 三种数据模型与随机波动源控制 -->
+    <section class="card" style="border-width:1.5px;border-color:var(--m3)">
+      <div class="sec-head">
+        <h2>M　三种数据模型与随机源控制</h2>
+        <span class="badge" style="color:var(--m3)">核心探究区</span>
+      </div>
+
+      <label class="model-card m1">
+        <input id="showM1" type="checkbox" checked onchange="redrawModels()">
+        <div style="width:100%">
+          <div class="model-title"><span style="color:var(--m1)">① 分段线性模型（★★）</span><span>一次函数折线</span></div>
+          <div class="model-desc">把全校进门简化为两段固定速率，排队人数按分段直线增减。</div>
+        </div>
+      </label>
+
+      <label class="model-card m2">
+        <input id="showM2" type="checkbox" checked onchange="redrawModels()">
+        <div style="width:100%">
+          <div class="model-title"><span style="color:var(--m2)">② 离散时间排队模型（★★）</span><span>逐分钟水池递推</span></div>
+          <div class="model-desc">每分钟结算一次：下分排队 = max(0, 本分余队 + 新进门 − 窗口均速)。</div>
+        </div>
+      </label>
+
+      <label class="model-card m3">
+        <input id="showM3" type="checkbox" checked onchange="redrawModels()">
+        <div style="width:100%">
+          <div class="model-title">
+            <span style="color:var(--m3)">③ 蒙特卡洛模拟（★★★）</span>
+            <span class="num" onclick="event.stopPropagation()">实验 <input id="mcRuns" type="number" min="10" max="80" step="5" value="30" onchange="runAll()" style="width:46px"> 次</span>
+          </div>
+          <div class="model-desc">加入现实随机波动连跑多天抽签，统计均值、波动带与最堵日风险。</div>
+        </div>
+      </label>
+
+      <div class="rnd-list">
+        <div style="font-weight:600;font-size:12px;color:var(--ink2)">蒙特卡洛随机波动源（控制变量开关）：</div>
+        <label class="rnd-item">
+          <span>① 打饭快慢随机 + 偶发卡顿（含每日速度±11%）</span>
+          <input id="rndService" type="checkbox" checked onchange="runAll()">
+        </label>
+        <label class="rnd-item">
+          <span>② 到达时刻抽样（含班级下课±1.2分）</span>
+          <input id="rndArrival" type="checkbox" checked onchange="runAll()">
+        </label>
+        <label class="rnd-item">
+          <span>③ 窗口选择随机不均（弱化版冷热波动）</span>
+          <input id="rndWindow" type="checkbox" checked onchange="runAll()">
+        </label>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== 第二行：E 现场8窗口与LED指示屏双侧对比 | D1 核心指标与分批对比 ==================== -->
+  <div class="row-main">
+
+    <!-- E 现场窗口双食堂动态对比 -->
+    <section class="card">
+      <div class="play-row">
+        <h3 id="hallTitle" style="margin:0;font-size:14px">E　现场 8 窗口与门口指示屏动态对比（左右可自由切换方案与模型）</h3>
+        <button id="playBtn" class="btn pri" style="padding:4px 12px" onclick="togglePlay()">播放动画</button>
+        <div class="seg" id="speedSeg">
+          <button data-sp="1" onclick="setSpeed(1,this)">1×</button>
+          <button data-sp="4" class="on" onclick="setSpeed(4,this)">4×</button>
+          <button data-sp="10" onclick="setSpeed(10,this)">10×</button>
+        </div>
+        <b id="clockTxt" class="num" style="min-width:80px">第 18 分钟</b>
+        <input id="timeScrub" type="range" min="0" max="90" step="1" value="18" oninput="scrubTo(+this.value)">
+        <button class="btn" style="padding:4px 9px;font-size:12px" onclick="randomizeHallCompare()">随机换组对比</button>
+        <span style="color:var(--muted);font-size:11.5px">●台头红灯=卡顿 ｜ 顶条=指示屏状态</span>
+      </div>
+
+      <div class="halls">
+        <div class="hall-box">
+          <div class="hall-head">
+            <div class="hall-ctrls">
+              <b style="color:var(--warn)">左侧对照：</b>
+              <select id="ePlanL" onchange="renderCanvases()">
+                <option value="raw" selected>不干涉现状（同时下课·无屏）</option>
+                <option value="223_on">2+2+3 三批次（错开20分·有屏）</option>
+                <option value="223_off">2+2+3 三批次（错开20分·无屏）</option>
+                <option value="43_on">4+3 两批次（错开20分·有屏）</option>
+                <option value="7_on">7批逐一（错开8分·有屏）</option>
+                <option value="current">跟随上方当前自定义设置</option>
+              </select>
+              <select id="eModelL" onchange="renderCanvases()">
+                <option value="m3" selected>③ 蒙特卡洛（真实波动）</option>
+                <option value="m2">② 离散排队（均匀无卡顿）</option>
+                <option value="m1">① 分段线性（拉平折线）</option>
               </select>
             </div>
+            <span id="liveBaseTxt" class="num" style="color:var(--muted);font-size:12px"></span>
           </div>
-        </details>
-      </section>
-
-      <!-- B 排队调控方案 -->
-      <section class="card">
-        <div class="sec-head">
-          <h2>B　排队调控方案（同步输入三种模型）</h2>
+          <div id="ledL" class="led-board off"></div>
+          <canvas id="cvBase" height="185"></canvas>
         </div>
 
-        <div class="subbox" style="margin-bottom:8px">
-          <div class="ctrl-row" style="margin-top:0">
-            <label style="font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
-              <input id="useStagger" type="checkbox" checked onchange="runAll()" style="width:15px;height:15px">
-              <span>策略一：年级错峰下课</span>
-            </label>
-            <span id="bellSpan" class="num" style="color:var(--m2);font-weight:600">0~40分 · 3批</span>
-          </div>
-          <div>
-            <label style="display:block;margin:7px 0">分批方式 <select id="batchMode" onchange="changeBatchMode()"><option value="223">2+2+3 三批次（推荐）</option><option value="43">4+3 两批次（初高中）</option><option value="7">7批逐一错峰（对照）</option></select></label>
-          </div>
-          <div id="batchDescription" class="note-foot"></div>
-          <div class="ctrl-row" style="margin-bottom:0">
-            <span style="color:var(--muted)">相邻批次错开</span>
-            <input id="gapRange" type="range" min="0" max="30" step="1" value="20" oninput="document.getElementById('gapNum').value=this.value;scheduleRun()">
-            <input id="gapNum" type="number" min="0" max="30" step="1" value="20" onchange="runAll()">
-            <span>分钟</span>
-          </div>
-        </div>
-
-        <div class="subbox">
-          <div class="ctrl-row" style="margin-top:0">
-            <label style="font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
-              <input id="useHelper" type="checkbox" checked onchange="runAll()" style="width:15px;height:15px">
-              <span>策略二：门口选窗提示屏（队列均衡引导）</span>
-            </label>
-          </div>
-          <div class="ctrl-row" style="margin-bottom:0">
-            <span style="color:var(--muted)">看屏选最短且有余量队伍</span>
-            <input id="followRange" type="range" min="0" max="100" step="10" value="70" oninput="document.getElementById('followOut').textContent=this.value+'%';scheduleRun()">
-            <b id="followOut" class="num" style="width:36px;text-align:right">70%</b>
-          </div>
-        </div>
-      </section>
-
-      <!-- M 三种数据模型与随机波动源控制 -->
-      <section class="card" style="border-width:1.5px;border-color:var(--m3)">
-        <div class="sec-head">
-          <h2>M　三种数据模型与随机源控制</h2>
-          <span class="badge" style="color:var(--m3)">核心探究区</span>
-        </div>
-
-        <label class="model-card m1">
-          <input id="showM1" type="checkbox" checked onchange="redrawModels()">
-          <div style="width:100%">
-            <div class="model-title"><span style="color:var(--m1)">① 分段线性模型（★★）</span><span>一次函数折线</span></div>
-            <div class="model-desc">把全校进门简化为“集中涌入段→尾流段”两段固定速率，排队人数按分段直线增减。</div>
-          </div>
-        </label>
-
-        <label class="model-card m2">
-          <input id="showM2" type="checkbox" checked onchange="redrawModels()">
-          <div style="width:100%">
-            <div class="model-title"><span style="color:var(--m2)">② 离散时间排队模型（★★）</span><span>逐分钟水池递推</span></div>
-            <div class="model-desc">每分钟算一次：下分排队 = max(0, 本分排队 + 本分各年级进门 − 窗口固定均速打饭)。</div>
-          </div>
-        </label>
-
-        <label class="model-card m3">
-          <input id="showM3" type="checkbox" checked onchange="redrawModels()">
-          <div style="width:100%">
-            <div class="model-title">
-              <span style="color:var(--m3)">③ 蒙特卡洛模拟（★★★）</span>
-              <span class="num" onclick="event.stopPropagation()">实验 <input id="mcRuns" type="number" min="10" max="80" step="5" value="30" onchange="runAll()" style="width:46px"> 次</span>
+        <div class="hall-box">
+          <div class="hall-head">
+            <div class="hall-ctrls">
+              <b style="color:var(--m2)">右侧对照：</b>
+              <select id="ePlanR" onchange="renderCanvases()">
+                <option value="current" selected>跟随上方当前自定义设置</option>
+                <option value="223_on">2+2+3 三批次（错开20分·有屏）</option>
+                <option value="223_off">2+2+3 三批次（错开20分·无屏）</option>
+                <option value="43_on">4+3 两批次（错开20分·有屏）</option>
+                <option value="7_on">7批逐一（错开8分·有屏）</option>
+                <option value="raw">不干涉现状（同时下课·无屏）</option>
+              </select>
+              <select id="eModelR" onchange="renderCanvases()">
+                <option value="m3" selected>③ 蒙特卡洛（真实波动）</option>
+                <option value="m2">② 离散排队（均匀无卡顿）</option>
+                <option value="m1">① 分段线性（拉平折线）</option>
+              </select>
             </div>
-            <div class="model-desc">加入现实随机波动反复抽签模拟，不只看平均数，更统计 P10~P90 波动带与极端拥堵风险。</div>
+            <span id="livePlanTxt" class="num" style="color:var(--muted);font-size:12px"></span>
           </div>
-        </label>
-
-        <div class="rnd-list">
-          <div style="font-weight:600;font-size:12px;color:var(--ink2)">蒙特卡洛随机波动源（可逐项开关做控制变量实验）：</div>
-          <label class="rnd-item">
-            <span>① 打饭快慢随机 + 偶发卡顿（参数见 A，含每日速度±11%）</span>
-            <input id="rndService" type="checkbox" checked onchange="runAll()">
-          </label>
-          <label class="rnd-item">
-            <span>② 到达时刻抽样（含班级下课±1.2分）</span>
-            <input id="rndArrival" type="checkbox" checked onchange="runAll()">
-          </label>
-          <label class="rnd-item">
-            <span>③ 窗口选择随机不均（弱化版冷热波动）</span>
-            <input id="rndWindow" type="checkbox" checked onchange="runAll()">
-          </label>
+          <div id="ledR" class="led-board"></div>
+          <canvas id="cvPlan" height="185"></canvas>
         </div>
-      </section>
+      </div>
+    </section>
 
-    </aside>
-
-    <!-- ==================== 右栏：零TAB全平铺三大模型对比台 ==================== -->
-    <main class="col-stack">
-
-      <!-- 顶部动态发现条 -->
-      <div id="mainFinding" class="card finding-banner">正在计算三种数据模型结果…</div>
-
-      <!-- 第一层：C1 排队人数随时间变化分析 + C2 错峰间隔影响分析 -->
-      <div class="two-charts">
-        <section class="card">
-          <div class="sec-head">
-            <h3 id="processTitle">C1　排队人数随时间变化分析（看几点最堵、何时排完）</h3>
-            <span id="capBadge" class="badge num"></span>
+    <!-- D1 核心指标对比 + 三种分批方式速览 -->
+    <section class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <div class="sec-head">
+          <h3>D1　三种数据模型核心指标对比</h3>
+          <div class="btns">
+            <button id="copyBtn" class="btn" style="padding:3px 9px;font-size:12px" onclick="copyTsv()">复制表格</button>
+            <button class="btn" style="padding:3px 9px;font-size:12px" onclick="downloadTsv()">下载 TSV</button>
           </div>
-          <div id="processSub" class="note-foot" style="margin:0 0 6px">同一方案下，从开餐到全校打完饭，每分钟同时在排多少人（对比三种模型预测曲线）。</div>
-          <div class="legend-bar">
-            <span><b style="color:var(--m1)">- - ①分段线性</b>（阶段直线）</span>
-            <span><b style="color:var(--m2)">━━ ②离散时间排队</b>（逐分递推）</span>
-            <span><b style="color:var(--m3)">━━ ③蒙特卡洛均值</b> + 浅紫 P10~P90 波动带</span>
-          </div>
-          <div id="chartProcess" class="chart-box"></div>
-          <div class="note-foot">鼠标移到图上可逐分钟对比三种模型的数值：观察①如何削平波峰、②如何还原年级锯齿波浪、③如何暴露随机卡顿抬升。</div>
-        </section>
-
-        <section class="card">
-          <div class="sec-head">
-            <h3 id="scanTitle">C2　错峰间隔影响分析（看错开几分钟最合适）</h3>
-            <span style="color:var(--bad);font-size:12px;font-weight:600">红虚线 = 吃饭不足人数(右轴)</span>
-          </div>
-          <div id="scanSub" class="note-foot" style="margin:0 0 6px">保持其他条件不变，测试不同错峰间隔下三种模型的排队预测与吃饭时间不够人数。</div>
-          <div class="legend-bar">
-            <span>左轴：人均等待时长（分钟）</span>
-            <span id="scanLegend"></span>
-          </div>
-          <div id="chartDiverge" class="chart-box"></div>
-          <div id="divergeNote" class="note-foot"></div>
-        </section>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="cmp num">
+            <thead>
+              <tr>
+                <th>核心指标</th>
+                <th class="r">不干涉现状</th>
+                <th class="r" style="color:var(--m1)">① 分段线性</th>
+                <th class="r" style="color:var(--m2)">② 离散排队</th>
+                <th class="r" style="color:var(--m3)">③ 蒙特卡洛</th>
+              </tr>
+            </thead>
+            <tbody id="modelTableBody"></tbody>
+          </table>
+        </div>
       </div>
 
-      <section class="card">
+      <div class="sub-panel">
         <div class="sec-head" style="margin-bottom:4px">
-          <h3>C3　三种分批方式效果对比（按最贴近现实的“③ 蒙特卡洛模拟”实时计算）</h3>
-          <span class="badge">随左侧人数/窗口/提示屏动态变化</span>
+          <h3 style="font-size:13px">三种分批方式效果速览（按最贴近现实的“③ 蒙特卡洛模拟”实时计算）</h3>
         </div>
-        <div class="note-foot" style="margin:0 0 8px">左侧修改学校人数、窗口数、提示屏或卡顿率时，本表会自动同步重算，用来对比不同年级分批方法（2+2+3、4+3、7批）的综合效果。</div>
         <div id="batchCompare" style="overflow-x:auto"></div>
-        <p id="batchNote" class="note-foot"></p>
-      </section>
-      <!-- 第二层：D1 精简量化对比表 + D2 连跑多天波动分布图 -->
-      <div class="mid-row">
-        <section class="card">
-          <div class="sec-head">
-            <h3>D1　三种数据模型核心指标对比</h3>
-            <div class="btns">
-              <button id="copyBtn" class="btn" style="padding:3px 9px;font-size:12px" onclick="copyTsv()">复制表格</button>
-              <button class="btn" style="padding:3px 9px;font-size:12px" onclick="downloadTsv()">下载 TSV（Excel可开）</button>
-            </div>
-          </div>
-          <div style="overflow-x:auto">
-            <table class="cmp num">
-              <thead>
-                <tr>
-                  <th>核心指标</th>
-                  <th class="r">不干涉现状<br><span style="font-weight:400">(参考基准)</span></th>
-                  <th class="r" style="color:var(--m1)">① 分段线性<br><span style="font-weight:400">(折线近似)</span></th>
-                  <th class="r" style="color:var(--m2)">② 离散时间排队<br><span style="font-weight:400">(确定性递推)</span></th>
-                  <th class="r" style="color:var(--m3)">③ 蒙特卡洛模拟<br><span style="font-weight:400">(均值 [P10~P90])</span></th>
-                </tr>
-              </thead>
-              <tbody id="modelTableBody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="sec-head">
-            <h3 id="histTitle">D2　连跑 30 天分布图：运气好与差，排队差多少？</h3>
-            <span id="mcSpanBadge" class="badge num" style="color:var(--m3)"></span>
-          </div>
-          <div class="legend-bar" style="margin-bottom:4px">
-            <span><b style="color:var(--m1)">┆ ①分段线性</b>（固定单值）</span>
-            <span><b style="color:var(--m2)">┃ ②离散排队</b>（固定单值）</span>
-            <span><b style="color:var(--m3)">▮ ③蒙特卡洛</b>（落在该时段的“天数”）</span>
-          </div>
-          <div class="note-foot" style="margin:0 0 6px">
-            横轴为当天全校人均排队时长，紫柱越高表示这种排队出现的天数越多；绿线和蓝线无随机波动，每天只落同一竖线。
-          </div>
-          <div id="chartHist" class="chart-box"></div>
-        </section>
+        <p id="batchNote" class="note-foot" style="margin-bottom:0"></p>
       </div>
+    </section>
 
-      <!-- 第三层：E 现场窗口双食堂动态对比（内置模拟 LED 选窗指示屏 + 左右双侧自由切换方案与模型） -->
-      <section class="card">
-        <div class="play-row">
-          <h3 id="hallTitle" style="margin:0;font-size:14px">E　现场 8 窗口与门口指示屏动态对比（左右可自由切换方案与模型）</h3>
-          <button id="playBtn" class="btn pri" style="padding:4px 12px" onclick="togglePlay()">播放动画</button>
-          <div class="seg" id="speedSeg">
-            <button data-sp="1" onclick="setSpeed(1,this)">1×</button>
-            <button data-sp="4" class="on" onclick="setSpeed(4,this)">4×</button>
-            <button data-sp="10" onclick="setSpeed(10,this)">10×</button>
-          </div>
-          <b id="clockTxt" class="num" style="min-width:86px">第 18 分钟</b>
-          <input id="timeScrub" type="range" min="0" max="90" step="1" value="18" oninput="scrubTo(+this.value)">
-          <button class="btn" style="padding:4px 9px;font-size:12px" onclick="randomizeHallCompare()">随机换组对比</button>
-          <span style="color:var(--muted);font-size:12px">●台头红灯=该窗正遇卡顿 ｜ 顶条=指示屏红黄绿状态</span>
-        </div>
+  </div>
 
-        <div class="halls">
-          <div class="hall-box">
-            <div class="hall-head">
-              <div class="hall-ctrls">
-                <b style="color:var(--warn)">左侧对照：</b>
-                <select id="ePlanL" onchange="renderCanvases()">
-                  <option value="raw" selected>不干涉现状（同时下课·无屏）</option>
-                  <option value="223_on">2+2+3 三批次（错开20分·有屏）</option>
-                  <option value="223_off">2+2+3 三批次（错开20分·无屏）</option>
-                  <option value="43_on">4+3 两批次（错开20分·有屏）</option>
-                  <option value="7_on">7批逐一（错开8分·有屏）</option>
-                  <option value="current">跟随左侧当前自定义设置</option>
-                </select>
-                <select id="eModelL" onchange="renderCanvases()">
-                  <option value="m3" selected>③ 蒙特卡洛（真实波动）</option>
-                  <option value="m2">② 离散排队（均匀无卡顿）</option>
-                  <option value="m1">① 分段线性（拉平折线）</option>
-                </select>
-              </div>
-              <span id="liveBaseTxt" class="num" style="color:var(--muted);font-size:12px"></span>
-            </div>
-            <div id="ledL" class="led-board off"></div>
-            <canvas id="cvBase" height="185"></canvas>
-          </div>
+  <!-- ==================== 第三行：C1 排队人数随时间变化分析 | C2 错峰间隔影响分析 ==================== -->
+  <div class="row-charts">
+    <section class="card">
+      <div class="sec-head">
+        <h3 id="processTitle">C1　排队人数随时间变化分析（看几点最堵、何时排完）</h3>
+        <span id="capBadge" class="badge num"></span>
+      </div>
+      <div id="processSub" class="note-foot" style="margin:0 0 6px">同一方案下，从开餐到全校打完饭，每分钟同时在排多少人（对比三种模型预测曲线）。</div>
+      <div class="legend-bar">
+        <span><b style="color:var(--m1)">- - ①分段线性</b>（阶段直线）</span>
+        <span><b style="color:var(--m2)">━━ ②离散时间排队</b>（逐分递推）</span>
+        <span><b style="color:var(--m3)">━━ ③蒙特卡洛均值</b> + 浅紫 P10~P90 波动带</span>
+      </div>
+      <div id="chartProcess" class="chart-box"></div>
+      <div class="note-foot">鼠标移到图上可逐分钟对比三种模型的数值：观察①如何削平波峰、②如何还原年级锯齿波浪、③如何暴露随机卡顿抬升。</div>
+    </section>
 
-          <div class="hall-box">
-            <div class="hall-head">
-              <div class="hall-ctrls">
-                <b style="color:var(--m2)">右侧对照：</b>
-                <select id="ePlanR" onchange="renderCanvases()">
-                  <option value="current" selected>跟随左侧当前自定义设置</option>
-                  <option value="223_on">2+2+3 三批次（错开20分·有屏）</option>
-                  <option value="223_off">2+2+3 三批次（错开20分·无屏）</option>
-                  <option value="43_on">4+3 两批次（错开20分·有屏）</option>
-                  <option value="7_on">7批逐一（错开8分·有屏）</option>
-                  <option value="raw">不干涉现状（同时下课·无屏）</option>
-                </select>
-                <select id="eModelR" onchange="renderCanvases()">
-                  <option value="m3" selected>③ 蒙特卡洛（真实波动）</option>
-                  <option value="m2">② 离散排队（均匀无卡顿）</option>
-                  <option value="m1">① 分段线性（拉平折线）</option>
-                </select>
-              </div>
-              <span id="livePlanTxt" class="num" style="color:var(--muted);font-size:12px"></span>
-            </div>
-            <div id="ledR" class="led-board"></div>
-            <canvas id="cvPlan" height="185"></canvas>
-          </div>
-        </div>
-      </section>
-
-    </main>
+    <section class="card">
+      <div class="sec-head">
+        <h3 id="scanTitle">C2　错峰间隔影响分析（看错开几分钟最合适）</h3>
+        <span id="scanLegend" class="badge num" style="color:var(--warn)"></span>
+      </div>
+      <div id="scanSub" class="note-foot" style="margin:0 0 6px">保持其他条件不变，把批次间隔从 0 逐步拉大，对比三种模型预测的全校人均排队时长变化。</div>
+      <div class="legend-bar">
+        <span>纵轴：全校人均排队时长（分钟）</span>
+        <span><b style="color:var(--m1)">- - ①分段线性</b></span>
+        <span><b style="color:var(--m2)">━━ ②离散排队</b></span>
+        <span><b style="color:var(--m3)">━━ ③蒙特卡洛</b></span>
+      </div>
+      <div id="chartDiverge" class="chart-box"></div>
+      <div id="divergeNote" class="note-foot"></div>
+    </section>
   </div>
 </div>
 
@@ -548,7 +549,7 @@ function makeRng(seed) {
 }
 
 function readCfg() {
-  const grades = Array.from({length:7}, (_,i) => numInput('g'+i,0,0,3000,true));
+  const grades = Array.from({length:7}, (_,i) => numInput('g'+i,0,0,1200,true));
   const enrolled = grades.reduce((a,b)=>a+b,0);
   $('diningTot').min = enrolled ? 1 : 0; $('diningTot').max = enrolled;
   const diningTotal = numInput('diningTot',2100,enrolled ? 1 : 0,enrolled,true);
@@ -557,8 +558,6 @@ function readCfg() {
   raw.map((v,i)=>[v-diners[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(rem>0){diners[i]++;rem--;}});
   const svFast = numInput('svFast',9,4,25), svSlow = numInput('svSlow',15,5,35);
   const slow = Math.max(svFast,svSlow); $('svSlow').value = slow;
-  const lunchMin = numInput('lunchMin',70,45,110,true);
-  const eatMin = Math.min(numInput('eatMin',20,15,35,true),lunchMin-5); $('eatMin').value = eatMin;
   const stuckP = numInput('stuckPct',8,0,35)/100;
   const useStagger = $('useStagger').checked, enteredGap = numInput('gapNum',20,0,30,true);
   $('gapRange').value = enteredGap;
@@ -567,7 +566,7 @@ function readCfg() {
   const batchMode = BATCHES[$('batchMode').value] ? $('batchMode').value : '223'; $('batchMode').value = batchMode;
   const normalServe = (svFast+slow)/2;
   return { grades,enrolled,diningTotal,diners,batchMode,
-    windows:numInput('winCount',8,4,20,true), lunchMin,eatMin,svFast,svSlow:slow,stuckP,normalServe,
+    windows:numInput('winCount',8,4,20,true), svFast,svSlow:slow,stuckP,normalServe,
     meanServe:normalServe+stuckP*22.5,useStagger,gap:useStagger?enteredGap:0,
     useHelper:$('useHelper').checked,followRate,mcRuns:numInput('mcRuns',30,10,80,true),
     rndService:$('rndService').checked,rndArrival:$('rndArrival').checked,rndWindow:$('rndWindow').checked,
@@ -586,25 +585,25 @@ function arrivalPdf(d) {
 // 均值模型：逐分钟梯形近似；到达结束后排空，600分钟后用同一递推的闭式尾项结算。
 function solveFluid(cfg, gap, model) {
   const cap = cfg.windows*60/cfg.normalServe, lastOff = Math.max(...batchOf(cfg).map)*gap;
-  const mEnd = lastOff+12, tEnd = lastOff+25, deadline = cfg.lunchMin-cfg.eatMin;
-  const q = [0]; let cur=0, area=0, short=0, arrived=0, servedTotal=0, endTime=0;
+  const mEnd = lastOff+12, tEnd = lastOff+25;
+  const q = [0], servedByMin = [0]; let cur=0, area=0, arrived=0, servedTotal=0, endTime=0;
   for(let m=0;m<600;m++) {
     let inp = model===1 ? (m>=1 && m<mEnd ? cfg.diningTotal*.92/(mEnd-1) : m>=mEnd && m<tEnd ? cfg.diningTotal*.08/13 : 0)
       : cfg.diners.reduce((sum,n,g)=>sum+n*arrivalPdf(m+.5-batchOf(cfg).map[g]*gap),0);
     if(m===tEnd-1) inp = cfg.diningTotal-arrived;
     arrived += inp;
     const served = Math.min(cur+inp,cap), next = Math.max(0,cur+inp-cap);
-    area += (cur+next)/2; short += served*Math.max(0,Math.min(1,m+1-deadline)); servedTotal += served;
-    cur=next; q.push(cur); endTime=m+1;
+    area += (cur+next)/2; servedTotal += served;
+    cur=next; q.push(cur); servedByMin.push(servedTotal); endTime=m+1;
     if(m+1>=tEnd && cur<=1e-6) {cur=0;q[q.length-1]=0;break;}
   }
   if(cur>0) {
     const steps = Math.ceil(cur/cap), full = steps-1, last = cur-full*cap;
     area += full*cur-cap*full*full/2+last/2;
-    short += cur; servedTotal += cur; cur=0; endTime += steps;
+    servedTotal += cur; cur=0; endTime += steps;
   }
-  while(q.length<=180) q.push(0);
-  return {avg:cfg.diningTotal?area/cfg.diningTotal:0,p90:null,maxQ:Math.max(...q),wasted:0,short,q,arrived,served:servedTotal,residual:cur,endTime};
+  while(q.length<=180) { q.push(0); servedByMin.push(servedTotal); }
+  return {avg:cfg.diningTotal?area/cfg.diningTotal:0,maxQ:Math.max(...q),wasted:0,q,servedByMin,arrived,served:servedTotal,residual:cur,endTime};
 }
 function solveModel1(cfg,gapOverride) { return solveFluid(cfg,gapOverride??cfg.gap,1); }
 function solveModel2(cfg,gapOverride) { return solveFluid(cfg,gapOverride??cfg.gap,2); }
@@ -625,9 +624,8 @@ class EventHeap {
 // ==================== 模型 ③：蒙特卡洛随机模拟（N次随机抽样实验） ====================
 function solveModel3(cfg, gapOverride, helperOverride, runsOverride) {
   const gap=gapOverride??cfg.gap, useH=helperOverride??cfg.useHelper, runs=runsOverride??cfg.mcRuns;
-  const deadlineSec=(cfg.lunchMin-cfg.eatMin)*60;
   const portionPerWin=Math.ceil(cfg.diningTotal*1.04/cfg.windows);
-  const avgs=[],p90s=[],maxQs=[],wasteds=[],shorts=[],qMat=[];
+  const avgs=[],p90s=[],maxQs=[],wasteds=[],qMat=[];
   let sample=null,endTime=0,auditDays=[];
   for(let rIdx=0;rIdx<runs;rIdx++) {
     const r = makeRng(1000 + rIdx * 137);
@@ -731,7 +729,7 @@ function solveModel3(cfg, gapOverride, helperOverride, runsOverride) {
     qMat.push(qCurve);waits.sort((a,b)=>a-b);
     avgs.push(waits.length?waits.reduce((a,b)=>a+b,0)/waits.length:0);
     p90s.push(waits.length?waits[Math.floor(waits.length*.9)]:0);
-    maxQs.push(peak);wasteds.push(wastedCnt);shorts.push(ends.filter(e=>e>deadlineSec).length);
+    maxQs.push(peak);wasteds.push(wastedCnt);
     if(cfg.audit)auditDays.push({effectiveArrivals,winEndTimes,segments,services,headChecks,headMismatches,wasted:wastedCnt});
   }
   const qMean=[],qLo=[],qHi=[],mean=a=>a.reduce((a,b)=>a+b,0)/a.length;
@@ -740,12 +738,9 @@ function solveModel3(cfg, gapOverride, helperOverride, runsOverride) {
     qMean.push(mean(col));qLo.push(col[Math.floor(runs*.1)]);qHi.push(col[Math.floor(runs*.9)]);
   }
   const sorted=avgs.slice().sort((a,b)=>a-b);
-  const fastestServe=cfg.rndService?cfg.svFast*.89:cfg.normalServe;
-  const physicalLower=Math.max(0,cfg.diningTotal-cfg.windows*Math.floor(60*(cfg.lunchMin-cfg.eatMin)/fastestServe));
   return {avg:mean(avgs),avgLo:sorted[Math.floor(runs*.1)],avgHi:sorted[Math.floor(runs*.9)],
     avgMin:sorted[0],avgMax:sorted[sorted.length-1],runAvgs:avgs,p90:mean(p90s),maxQ:mean(maxQs),
-    wasted:mean(wasteds),short:mean(shorts),riskDays:shorts.filter(x=>x>physicalLower+50).length,
-    physicalLower,excessShort:mean(shorts)-physicalLower,runs,qMean,qLo,qHi,sample,endTime,auditDays};
+    wasted:mean(wasteds),runs,qMean,qLo,qHi,sample,endTime,auditDays};
 }
 
 // ==================== 全局状态与渲染 ====================
@@ -756,16 +751,16 @@ function runAll() {
   clearTimeout(runDebounce);
   const cfg=readCfg(),batch=batchOf(cfg);
   const baseMC=solveModel3(cfg,0,false),m1=solveModel1(cfg),m2=solveModel2(cfg),m3=solveModel3(cfg);
-  const gaps=batch.scan.slice();
+  const gaps = Array.from(new Set([...batch.scan, cfg.gap])).sort((a,b)=>a-b);
   const sw1=gaps.map(g=>solveModel1(cfg,g).avg),sw2=gaps.map(g=>solveModel2(cfg,g).avg);
   const sw3Objs=gaps.map(g=>g===cfg.gap?m3:solveModel3(cfg,g,cfg.useHelper));
-  const sw3=sw3Objs.map(o=>o.avg),swShort=sw3Objs.map(o=>o.short);
+  const sw3=sw3Objs.map(o=>o.avg);
   const comparisons=['223','43','7'].map(mode=>{
     const b=BATCHES[mode];
-    return {mode,b,result:mode===cfg.batchMode&&cfg.gap===b.gap?m3:solveModel3({...cfg,batchMode:mode,gap:b.gap})};
+    return {mode,b,result:mode===cfg.batchMode&&cfg.gap===b.gap&&cfg.useStagger?m3:solveModel3({...cfg,batchMode:mode,gap:b.gap,useStagger:true})};
   });
   const viewT=Math.max(90,Math.min(180,Math.ceil(Math.max(m1.endTime,m2.endTime,m3.endTime,baseMC.endTime)/5)*5));
-  state={cfg,baseMC,m1,m2,m3,gaps,sw1,sw2,sw3,swShort,sw3Objs,comparisons,viewT,hallCache:{}};
+  state={cfg,baseMC,m1,m2,m3,gaps,sw1,sw2,sw3,sw3Objs,comparisons,viewT,hallCache:{}};
   animMin=Math.min(animMin,viewT);$('timeScrub').max=viewT;
   syncPresetButtons(cfg);
   $('enrollNote').textContent=`7个年级在校共 ${cfg.enrolled} 人，按比例折算各年级就餐人数：${cfg.diners.join(' / ')}（共 ${cfg.diningTotal} 人）。`;
@@ -774,24 +769,29 @@ function runAll() {
   $('batchDescription').textContent=Array.from({length:Math.max(...batch.map)+1},(_,i)=>`第${i+1}批：${gradeNames.filter((_,g)=>batch.map[g]===i).join('+')}（${i*cfg.gap}分）`).join('；');
   $('bellSpan').textContent=cfg.gap?`0~${Math.max(...batch.map)*cfg.gap}分 · ${Math.max(...batch.map)+1}批`:'全部0分同时下课';
   const capNorm=cfg.windows*60/cfg.normalServe,capReal=cfg.windows*60/cfg.meanServe;
+  $('capMini').textContent=`正常 ${capNorm.toFixed(1)} · 含卡顿 ${capReal.toFixed(1)} 人/分`;
   $('capBadge').textContent=`${cfg.windows}窗：正常${capNorm.toFixed(1)}人/分 · 含${Math.round(cfg.stuckP*100)}%卡顿${capReal.toFixed(1)}人/分`;
   const actualEnd=Math.max(m1.endTime,m2.endTime,m3.endTime,baseMC.endTime);
   $('processTitle').textContent=`C1　排队人数随时间变化分析（0～${viewT} 分钟）`;
   $('processSub').textContent=`看“几点最堵、何时排完”：同一方案下每分钟同时在排多少人（${actualEnd>viewT?'图表展示前'+viewT+'分，实际排空约'+Math.ceil(actualEnd)+'分，指标按全程结算':'全程结算'}）。`;
   $('hallTitle').textContent=`E　现场 ${cfg.windows} 窗口与门口指示屏动态对比（左右可自由切换方案与模型）`;
   const err=Math.abs(m3.avg-m2.avg)/Math.max(.1,m2.avg);
+  const scenPrefix = !cfg.useStagger
+    ? `不干涉现状（全校同时下课${cfg.useHelper?' · 有提示屏':' · 无提示屏'}）`
+    : `${batch.name} · 批次间隔 ${cfg.gap} 分`;
   $('mainFinding').innerHTML=!cfg.diningTotal?'当前无人就餐：各项人数与等待均为 0。':
     !cfg.rndService&&!cfg.rndArrival&&!cfg.rndWindow
-    ? `<b>确定性对照${err<.02?'高度贴合':'存在离散化差异'}：</b>② 离散排队 ${m2.avg.toFixed(2)} 分，③ 蒙特卡洛 ${m3.avg.toFixed(2)} 分，相对误差 ${(err*100).toFixed(2)}%（跨日波动已归零）。`
-    : `<b>${batch.name} · 批次间隔 ${cfg.gap} 分：</b>① 分段线性 ${m1.avg.toFixed(2)} 分 → ② 离散排队 ${m2.avg.toFixed(2)} 分 → ③ 蒙特卡洛均值 ${m3.avg.toFixed(2)} 分（${cfg.mcRuns}天最快~最堵：${m3.avgMin.toFixed(2)}~${m3.avgMax.toFixed(2)} 分）。`;
+    ? `<b>确定性对照${err<.02?'高度贴合':'存在离散化差异'}（${scenPrefix}）：</b>② 离散排队 ${m2.avg.toFixed(2)} 分，③ 蒙特卡洛 ${m3.avg.toFixed(2)} 分，相对误差 ${(err*100).toFixed(2)}%（跨日波动已归零）。`
+    : `<b>${scenPrefix}：</b>① 分段线性 ${m1.avg.toFixed(2)} 分 → ② 离散排队 ${m2.avg.toFixed(2)} 分 → ③ 蒙特卡洛均值 ${m3.avg.toFixed(2)} 分（${cfg.mcRuns}天最快~最堵：${m3.avgMin.toFixed(2)}~${m3.avgMax.toFixed(2)} 分）。`;
   renderBatchCompare();redrawModels();renderCanvases();
 }
 function syncPresetButtons(cfg) {
   let active = "";
+  const follow70 = Math.round(cfg.followRate * 100) === 70;
   if (!cfg.rndService && !cfg.rndArrival && !cfg.rndWindow) active = "converge";
   else if (!cfg.useStagger && !cfg.useHelper && cfg.rndService && cfg.rndArrival && cfg.rndWindow) active = "raw";
-  else if (cfg.batchMode === "223" && cfg.useStagger && cfg.gap === 20 && cfg.useHelper && cfg.rndService && cfg.rndArrival && cfg.rndWindow) active = "223";
-  else if (cfg.batchMode === "43" && cfg.useStagger && cfg.gap === 20 && cfg.useHelper && cfg.rndService && cfg.rndArrival && cfg.rndWindow) active = "43";
+  else if (cfg.batchMode === "223" && cfg.useStagger && cfg.gap === 20 && cfg.useHelper && follow70 && cfg.rndService && cfg.rndArrival && cfg.rndWindow) active = "223";
+  else if (cfg.batchMode === "43" && cfg.useStagger && cfg.gap === 20 && cfg.useHelper && follow70 && cfg.rndService && cfg.rndArrival && cfg.rndWindow) active = "43";
   document.querySelectorAll("#presetBtns button").forEach(btn => {
     btn.classList.toggle("pri", btn.dataset.preset === active);
   });
@@ -799,13 +799,19 @@ function syncPresetButtons(cfg) {
 function redrawModels() {
   if(!state)return;
   ['showM1','showM2','showM3'].forEach(id=>state.cfg[id]=$(id).checked);
-  hideTip();renderProcessChart();renderDivergeChart();renderTable();renderHistChart();
+  hideTip();renderProcessChart();renderDivergeChart();renderTable();
 }
 function renderBatchCompare() {
   const {cfg,comparisons}=state;
-  $('batchCompare').innerHTML='<table class="cmp num"><thead><tr><th>分批方式（推荐间隔）</th><th class="r">铃声批次数</th><th class="r">下课总跨度</th><th class="r">人均排队</th><th class="r">最高峰排队人数</th><th class="r">吃饭不足'+cfg.eatMin+'分人数</th></tr></thead><tbody>'+comparisons.map(({mode,b,result:r})=>`<tr${mode==='223'?' style="background:var(--m3-bg)"':''}><td style="font-weight:${mode==='223'?700:500}">${b.name}（错开${b.gap}分）${mode==='223'?' <span class="badge" style="color:var(--m3)">推荐</span>':''}</td><td class="r">${Math.max(...b.map)+1} 次</td><td class="r">${Math.max(...b.map)*b.gap} 分</td><td class="r" style="font-weight:700">${r.avg.toFixed(2)} 分</td><td class="r">${Math.round(r.maxQ)} 人</td><td class="r">${Math.round(r.short)} 人</td></tr>`).join('')+'</tbody></table>';
+  $('batchCompare').innerHTML='<table class="cmp num"><thead><tr><th>分批方式（推荐间隔）</th><th class="r">批次数</th><th class="r">跨度</th><th class="r">人均排队</th><th class="r">峰值均值</th></tr></thead><tbody>'+comparisons.map(({mode,b,result:r})=>`<tr${mode==='223'?' style="background:var(--m3-bg)"':''}><td style="font-weight:${mode==='223'?700:500};white-space:nowrap">${b.name}(${b.gap}分)${mode==='223'?' <span class="badge" style="color:var(--m3)">推荐</span>':''}</td><td class="r">${Math.max(...b.map)+1}次</td><td class="r">${Math.max(...b.map)*b.gap}分</td><td class="r" style="font-weight:700">${r.avg.toFixed(1)}分</td><td class="r">${Math.round(r.maxQ)}人</td></tr>`).join('')+'</tbody></table>';
   const r223=comparisons[0].result, r43=comparisons[1].result, r7=comparisons[2].result;
-  $('batchNote').textContent=`结论：当前条件下，2+2+3 三批次只需打 3 次铃，就能把人均排队从 4+3 两批次的 ${r43.avg.toFixed(1)} 分钟大幅压降到 ${r223.avg.toFixed(1)} 分钟，接近 7 批逐一错峰的 ${r7.avg.toFixed(1)} 分钟，兼顾排课好管理与大幅减负。`;
+  if (!cfg.diningTotal) {
+    $('batchNote').textContent = '当前无人就餐，各分批方案排队均为 0 分钟。';
+  } else if (r43.avg - r223.avg >= 1.5) {
+    $('batchNote').textContent = `结论：2+2+3 三批次只需打 3 次铃，就能把人均排队从 4+3 的 ${r43.avg.toFixed(1)} 分钟压降到 ${r223.avg.toFixed(1)} 分钟，接近 7 批逐一错峰的 ${r7.avg.toFixed(1)} 分钟。`;
+  } else {
+    $('batchNote').textContent = `当前条件下各分批人均排队：2+2+3 为 ${r223.avg.toFixed(1)} 分、4+3 为 ${r43.avg.toFixed(1)} 分、7 批为 ${r7.avg.toFixed(1)} 分。`;
+  }
 }
 
 function renderProcessChart() {
@@ -823,11 +829,6 @@ function renderProcessChart() {
   }
   for (let m = 0; m <= maxT; m += 15) {
     s += `<text x="${X(m)}" y="${H - 7}" font-size="11" text-anchor="middle" fill="var(--muted)">第${m}分</text>`;
-  }
-  const dl = cfg.lunchMin - cfg.eatMin;
-  if (dl <= maxT) {
-    s += `<line x1="${X(dl)}" x2="${X(dl)}" y1="${p.t}" y2="${p.t + ih}" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1.5"/>`;
-    s += `<text x="${X(dl) - 4}" y="${p.t + 12}" font-size="10.5" text-anchor="end" fill="var(--bad)">${dl}分拿饭红线</text>`;
   }
   // 当前播放时刻竖标线
   if (animMin <= maxT) {
@@ -861,27 +862,25 @@ function renderProcessChart() {
 }
 
 function renderDivergeChart() {
-  const { cfg, gaps, sw1, sw2, sw3, swShort } = state;
-  const W = 540, H = 220, p = { l: 40, r: 44, t: 16, b: 28 }, iw = W - p.l - p.r, ih = H - p.t - p.b;
-  const yMax = Math.max(15, ...sw1, ...sw2, ...sw3) * 1.08;
-  const sMax = Math.max(200, ...swShort) * 1.12;
+  const { cfg, gaps, sw1, sw2, sw3 } = state;
+  const W = 540, H = 220, p = { l: 42, r: 18, t: 18, b: 28 }, iw = W - p.l - p.r, ih = H - p.t - p.b;
+  const yMax = Math.max(15, ...sw1, ...sw2, ...sw3) * 1.1;
   const scanMax=Math.max(cfg.gap,...gaps);
   const biMax=sw3.reduce((best,v,i)=>Math.abs(v-sw1[i])>Math.abs(sw3[best]-sw1[best])?i:best,0);
-  const peakGap=gaps[biMax], low=Math.max(0,peakGap-1), high=Math.min(scanMax,peakGap+1);
+  const peakGap=gaps[biMax], low=Math.max(0,peakGap-1.5), high=Math.min(scanMax,peakGap+1.5);
   $("scanTitle").textContent=`C2　错峰间隔影响分析（${batchOf(cfg).name} · 0～${gaps[gaps.length-1]}分）`;
-  $("scanSub").textContent=`看“错开几分钟最合适”：保持其他条件不变，测试不同错峰间隔下三种模型的排队预测与吃饭时间不够人数。`;
-  $("scanLegend").textContent=`橙底：当前①③最大分歧点 ${peakGap}分附近`;
-  const X = g => p.l + (g / scanMax) * iw, Y = v => p.t + ih - (v / yMax) * ih, YR = v => p.t + ih - (v / sMax) * ih;
+  $("scanSub").textContent=`看“错开几分钟最合适”：保持其他条件不变，把批次间隔从 0 逐步拉大，对比三种模型预测的人均排队时长。`;
+  $("scanLegend").textContent=`最大分歧区：${peakGap}分附近`;
+  const X = g => p.l + (g / scanMax) * iw, Y = v => p.t + ih - (v / yMax) * ih;
 
-  let s = `<rect x="${X(low)}" y="${p.t}" width="${X(high) - X(low)}" height="${ih}" fill="var(--warn)" opacity="0.11"/>`;
+  let s = `<rect x="${X(low)}" y="${p.t}" width="${Math.max(14, X(high) - X(low))}" height="${ih}" fill="var(--warn)" opacity="0.12"/>`;
   const lblX = Math.min(W - p.r - 44, Math.max(p.l + 44, X(peakGap)));
-  s += `<text x="${lblX}" y="${p.t + 12}" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--warn)">最大分歧 ${peakGap}分</text>`;
+  s += `<text x="${lblX}" y="${p.t + 12}" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--warn)">①③最大分歧 ${peakGap}分</text>`;
 
-  for (let i = 0; i <= 3; i++) {
-    const v = yMax * i / 3, yy = Y(v), sv = Math.round(sMax * i / 3);
+  for (let i = 0; i <= 4; i++) {
+    const v = yMax * i / 4, yy = Y(v);
     s += `<line x1="${p.l}" x2="${W - p.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>`;
     s += `<text x="${p.l - 5}" y="${yy + 4}" font-size="10.5" text-anchor="end" fill="var(--muted)">${v.toFixed(0)}分</text>`;
-    s += `<text x="${W - p.r + 5}" y="${yy + 4}" font-size="10.5" fill="var(--bad)">${sv}人</text>`;
   }
   gaps.forEach(g => { s += `<text x="${X(g)}" y="${H - 7}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${g}分</text>`; });
   s += `<line x1="${X(cfg.gap)}" x2="${X(cfg.gap)}" y1="${p.t}" y2="${p.t + ih}" stroke="var(--ink)" stroke-dasharray="3 3" stroke-width="1.5"/>`;
@@ -893,7 +892,6 @@ function renderDivergeChart() {
   if (cfg.showM1) s += mkLine(sw1, "var(--m1)", Y, 'stroke-dasharray="5 3"');
   if (cfg.showM2) s += mkLine(sw2, "var(--m2)", Y);
   if (cfg.showM3) s += mkLine(sw3, "var(--m3)", Y);
-  if (cfg.showM3) s += `<polyline points="${swShort.map((v, i) => `${X(gaps[i]).toFixed(1)},${YR(v).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="3 3"/>`;
   s += `<rect id="dHit" x="${p.l}" y="${p.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
 
   $("chartDiverge").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
@@ -904,13 +902,11 @@ function renderDivergeChart() {
     showTip(ev, `<b>相邻批次错开 ${gaps[bi]} 分钟</b><br>`
       + (cfg.showM1 ? `① 分段线性预测：<b>${sw1[bi].toFixed(1)}</b> 分钟<br>` : "")
       + (cfg.showM2 ? `② 离散排队预测：<b>${sw2[bi].toFixed(1)}</b> 分钟<br>` : "")
-      + (cfg.showM3 ? `③ 蒙特卡洛预测：<b>${sw3[bi].toFixed(1)}</b> 分钟<br>` : "")
-      + (cfg.showM3 ? `吃饭不足${cfg.eatMin}分钟：约 <b>${Math.round(swShort[bi])}</b> 人` : ""));
+      + (cfg.showM3 ? `③ 蒙特卡洛预测：<b>${sw3[bi].toFixed(1)}</b> 分钟` : ""));
   };
   $("dHit").onpointerleave = hideTip;
 
-  $("divergeNote").innerHTML = `<b>当前扫描最大分歧：</b>批次间隔 ${peakGap} 分时，① ${sw1[biMax].toFixed(2)} 分、② ${sw2[biMax].toFixed(2)} 分、③ ${sw3[biMax].toFixed(2)} 分；①③相差 ${Math.abs(sw3[biMax]-sw1[biMax]).toFixed(2)} 分，吃饭不足约 ${Math.round(swShort[biMax])} 人。全校共用第 ${cfg.lunchMin-cfg.eatMin} 分拿饭红线，不能仅凭等待最小判定方案可行。`;
-
+  $("divergeNote").innerHTML = `<b>模型分歧观察：</b>批次间隔 ${peakGap} 分时分歧最大——① 分段线性算出 <b>${sw1[biMax].toFixed(1)} 分</b>、② 离散排队算出 <b>${sw2[biMax].toFixed(1)} 分</b>、③ 蒙特卡洛算出 <b>${sw3[biMax].toFixed(1)} 分</b>（①③相差 ${Math.abs(sw3[biMax]-sw1[biMax]).toFixed(1)} 分）。`;
 }
 
 function renderTable() {
@@ -930,45 +926,6 @@ function renderTable() {
       <td class="r" style="color:var(--m3)">${r[4]}</td>
     </tr>
   `).join("");
-}
-
-function renderHistChart() {
-  const { cfg, m1, m2, m3 } = state;
-  $("histTitle").textContent = `D2　连跑 ${cfg.mcRuns} 天分布图：运气好与差，排队差多少？`;
-  const vals = m3.runAvgs;
-  const lo = Math.max(0, Math.min(m1.avg, m2.avg, ...vals) - 0.6);
-  const hi = Math.max(m1.avg, m2.avg, ...vals) + 0.8;
-  const bins = 9, cnts = new Array(bins).fill(0);
-  vals.forEach(v => {
-    const idx = Math.min(bins - 1, Math.max(0, Math.floor((v - lo) / Math.max(0.1, hi - lo) * bins)));
-    cnts[idx]++;
-  });
-  const cMax = Math.max(3, ...cnts);
-  const W = 420, H = 196, p = { l: 34, r: 16, t: 22, b: 36 }, iw = W - p.l - p.r, ih = H - p.t - p.b;
-  const X = v => p.l + Math.max(0, Math.min(1, (v - lo) / Math.max(0.1, hi - lo))) * iw;
-
-  let s = `<line x1="${p.l}" x2="${W - p.r}" y1="${p.t + ih}" y2="${p.t + ih}" stroke="var(--line)"/>`;
-  s += `<line x1="${p.l}" x2="${p.l}" y1="${p.t}" y2="${p.t + ih}" stroke="var(--line)"/>`;
-  s += `<text x="${p.l - 4}" y="${p.t + 8}" font-size="9.5" text-anchor="end" fill="var(--muted)">天数</text>`;
-  s += `<text x="${p.l + iw / 2}" y="${H - 4}" font-size="10" text-anchor="middle" fill="var(--muted)">当天全校人均排队时长（分钟）</text>`;
-  const bw = iw / bins;
-  if(cfg.showM3) cnts.forEach((c, i) => {
-    const bh = (c / cMax) * (ih - 14);
-    const bx = p.l + i * bw + 3, by = p.t + ih - bh;
-    s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${Math.max(4, bw - 6).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="var(--m3)" opacity="0.72"/>`;
-    if (c > 0) s += `<text x="${(bx + (bw - 6) / 2).toFixed(1)}" y="${by - 4}" font-size="10" text-anchor="middle" fill="var(--m3)">${c}天</text>`;
-  });
-  if(cfg.showM1) s += `<line x1="${X(m1.avg)}" x2="${X(m1.avg)}" y1="${p.t}" y2="${p.t + ih}" stroke="var(--m1)" stroke-width="2" stroke-dasharray="4 2"/>`;
-  if(cfg.showM1) s += `<text x="${Math.min(W - 50, X(m1.avg) + 3)}" y="${p.t + 9}" font-size="10.5" font-weight="700" fill="var(--m1)">①${m1.avg.toFixed(1)}分</text>`;
-  if(cfg.showM2) s += `<line x1="${X(m2.avg)}" x2="${X(m2.avg)}" y1="${p.t}" y2="${p.t + ih}" stroke="var(--m2)" stroke-width="2"/>`;
-  if(cfg.showM2) s += `<text x="${Math.min(W - 50, X(m2.avg) + 3)}" y="${p.t + 22}" font-size="10.5" font-weight="700" fill="var(--m2)">②${m2.avg.toFixed(1)}分</text>`;
-
-  for (let i = 0; i <= 4; i++) {
-    const v = lo + (hi - lo) * i / 4;
-    s += `<text x="${X(v)}" y="${H - 18}" font-size="10" text-anchor="middle" fill="var(--muted)">${v.toFixed(1)}分</text>`;
-  }
-  $("chartHist").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
-  $("mcSpanBadge").textContent = `最快与最堵相差 ${(Math.max(...vals) - Math.min(...vals)).toFixed(1)} 分钟`;
 }
 
 // ==================== E 现场双食堂 Canvas 动态渲染 ====================
@@ -1022,10 +979,11 @@ function drawOneHall(cv, sample, minute, withScreen, dotHex) {
     g.fillStyle = lfs[i] > 0 ? cMuted : cBad;
     g.fillRect(x + 3, 46, Math.max(0, (colW - 6) * (lfs[i] / Math.max(1, sample.init))), 4);
 
-    // 排队人数数字
+    // 排队人数数字（三位数时省去“排”字避免偏挤）
     g.fillStyle = cInk;
-    g.font = `700 ${Math.min(11.5,Math.max(6,colW*.38))}px system-ui, sans-serif`;
-    g.fillText(n>12?String(qs[i]):"排" + qs[i] + "人", cx, 63, Math.max(1,colW-2));
+    const qText = n > 12 ? String(qs[i]) : (qs[i] >= 100 ? qs[i] + "人" : "排" + qs[i] + "人");
+    g.font = `700 ${Math.min(11, Math.max(6, colW * 0.36))}px system-ui, sans-serif`;
+    g.fillText(qText, cx, 63, Math.max(1, colW - 3));
 
     // 排队小圆点阵列
     const r = 3.6, cell = 9.5;
@@ -1052,27 +1010,22 @@ function drawOneHall(cv, sample, minute, withScreen, dotHex) {
 function buildFluidSample(cfg, modelRes) {
   const init = Math.ceil(cfg.diningTotal * 1.04 / cfg.windows);
   const q = [], stuck = [], left = [];
-  const capPerWin = 60 / cfg.normalServe;
-  let servedCum = 0;
+  const sbm = modelRes.servedByMin || [];
   for (let m = 0; m <= 180; m++) {
     const totQ = Math.round(modelRes.q[Math.min(modelRes.q.length - 1, m)] || 0);
     const baseQ = Math.floor(totQ / cfg.windows), remQ = totQ - baseQ * cfg.windows;
     const rowQ = Array.from({ length: cfg.windows }, (_, w) => baseQ + (w < remQ ? 1 : 0));
     const rowSt = new Array(cfg.windows).fill(false);
-    // Estimate evenly served cumulative portions by minute m
-    if (m > 0) {
-      const prevQ = modelRes.q[Math.min(modelRes.q.length - 1, m - 1)] || 0;
-      if (prevQ > 0 || totQ > 0) servedCum = Math.min(cfg.diningTotal, servedCum + cfg.windows * capPerWin);
-      else if (m > 1 && servedCum < cfg.diningTotal) servedCum = Math.min(cfg.diningTotal, servedCum + cfg.windows * capPerWin * 0.45);
-    }
-    const leftPerWin = Math.max(0, init - Math.floor(servedCum / cfg.windows));
-    q.push(rowQ); stuck.push(rowSt); left.push(new Array(cfg.windows).fill(leftPerWin));
+    const totServed = Math.min(cfg.diningTotal, Math.round(sbm[Math.min(sbm.length - 1, m)] || 0));
+    const baseS = Math.floor(totServed / cfg.windows), remS = totServed - baseS * cfg.windows;
+    const rowLeft = Array.from({ length: cfg.windows }, (_, w) => Math.max(0, init - (baseS + (w < remS ? 1 : 0))));
+    q.push(rowQ); stuck.push(rowSt); left.push(rowLeft);
   }
   return { q, stuck, left, init };
 }
 
 function getHallSample(planKey, modelKey) {
-  const { cfg, baseMC, m1, m2, m3, hallCache } = state;
+  const { cfg, baseMC, m1, m2, m3, comparisons, hallCache } = state;
   const cacheKey = `${planKey}|${modelKey}`;
   if (hallCache[cacheKey]) return hallCache[cacheKey];
 
@@ -1085,9 +1038,11 @@ function getHallSample(planKey, modelKey) {
 
   let sample, avgWait = 0;
   if (modelKey === "m3") {
+    const cmpMap = { "223_on": comparisons[0]?.result, "43_on": comparisons[1]?.result, "7_on": comparisons[2]?.result };
     if (planKey === "raw") { sample = baseMC.sample; avgWait = baseMC.avg; }
     else if (planKey === "current") { sample = m3.sample; avgWait = m3.avg; }
-    else { const res = solveModel3(pCfg, gap, withScreen, 1); sample = res.sample; avgWait = res.avg; }
+    else if (cmpMap[planKey] && cfg.useHelper) { sample = cmpMap[planKey].sample; avgWait = cmpMap[planKey].avg; }
+    else { const res = solveModel3(pCfg, gap, withScreen, cfg.mcRuns); sample = res.sample; avgWait = res.avg; }
   } else if (modelKey === "m2") {
     const res = planKey === "current" ? m2 : solveModel2(pCfg, gap);
     sample = buildFluidSample(pCfg, res); avgWait = res.avg;
@@ -1100,7 +1055,7 @@ function getHallSample(planKey, modelKey) {
   return out;
 }
 
-function renderLedBoard(elId, data, minute, meanServe) {
+function renderLedBoard(elId, data, minute, cfg) {
   const el = $(elId);
   const m = Math.min(data.sample.q.length - 1, Math.max(0, minute));
   const qs = data.sample.q[m], lfs = data.sample.left[m];
@@ -1117,7 +1072,8 @@ function renderLedBoard(elId, data, minute, meanServe) {
     if (lfs[i] <= qs[i]) warnWs.push(i + 1);
     else if (qs[i] < bestQ) { bestQ = qs[i]; bestW = i; }
   }
-  const estMin = bestW >= 0 ? (bestQ * meanServe / 60).toFixed(1) : "0.0";
+  const serveSec = (data.modelKey === "m3" && cfg.rndService) ? cfg.meanServe : cfg.normalServe;
+  const estMin = bestW >= 0 ? (bestQ * serveSec / 60).toFixed(1) : "0.0";
   const modelHint = data.modelKey !== "m3"
     ? `<span class="led-tag">${data.modelKey === "m1" ? "①分段线性均流" : "②离散排队均流"}</span>`
     : `<span class="led-tag">门口实时 LED 选窗屏</span>`;
@@ -1127,10 +1083,10 @@ function renderLedBoard(elId, data, minute, meanServe) {
   const warnHtml = warnWs.length
     ? `<span class="led-warn">红灯别排：${warnWs.slice(0, 4).join("、")}号窗快卖光</span>`
     : `<span style="color:#9fb3c8">全窗余量充足 · 按灯选队</span>`;
-  const chips = Array.from({ length: Math.min(n, 10) }, (_, i) => {
+  const chips = Array.from({ length: n }, (_, i) => {
     const cls = lfs[i] <= qs[i] ? "r" : (qs[i] > 14 || lfs[i] - qs[i] < 12 ? "y" : "");
     return `<div class="led-chip ${cls}"><b>${i + 1}号窗</b><span>排${qs[i]} · 剩${lfs[i]}</span></div>`;
-  }).join("") + (n > 10 ? `<div class="led-chip"><b>+${n - 10}窗</b><span>见下方</span></div>` : "");
+  }).join("");
   el.innerHTML = `<div class="led-top">${modelHint}${recHtml}${warnHtml}</div><div class="led-grid num">${chips}</div>`;
 }
 
@@ -1164,8 +1120,8 @@ function renderCanvases() {
   $("liveBaseTxt").textContent = `在排 ${qb} 人 · 人均 ${leftData.avgWait.toFixed(1)} 分`;
   $("livePlanTxt").textContent = `在排 ${qp} 人 · 人均 ${rightData.avgWait.toFixed(1)} 分`;
 
-  renderLedBoard("ledL", leftData, animMin, cfg.meanServe);
-  renderLedBoard("ledR", rightData, animMin, cfg.meanServe);
+  renderLedBoard("ledL", leftData, animMin, cfg);
+  renderLedBoard("ledR", rightData, animMin, cfg);
   drawOneHall($("cvBase"), leftData.sample, animMin, leftData.withScreen, "--warn");
   drawOneHall($("cvPlan"), rightData.sample, animMin, rightData.withScreen, "--m2");
 
@@ -1224,7 +1180,7 @@ function applyPreset(mode) {
 
 function resetDefaults() {
   [430,430,430,430,240,240,240].forEach((v, i) => { $("g" + i).value = v; });
-  $("diningTot").value = 2100; $("winCount").value = 8; $("lunchMin").value = 70; $("eatMin").value = 20;
+  $("diningTot").value = 2100; $("winCount").value = 8;
   $("svFast").value = 9; $("svSlow").value = 15; $("stuckPct").value = 8; $("biasLevel").value = "1";
   $("mcRuns").value = 30;
   $("showM1").checked = true; $("showM2").checked = true; $("showM3").checked = true;
@@ -1232,11 +1188,11 @@ function resetDefaults() {
 }
 
 function buildTsvText() {
-  const { cfg, baseMC, m1, m2, m3, gaps, sw1, sw2, sw3, swShort } = state;
+  const { cfg, baseMC, m1, m2, m3, gaps, sw1, sw2, sw3 } = state;
   const lines = [
     `校园午餐排队三种数据模型对比结果`,
     ...Object.entries(cfg).map(([k,v])=>`参数\t${k}\t${Array.isArray(v)?v.join("/"):v}`),
-    `参数\t批次说明\t${batchOf(cfg).name}；映射${batchOf(cfg).map.join("/")}；全校统一拿饭红线${cfg.lunchMin-cfg.eatMin}分；种子1000+137×日序号`,
+    `参数\t批次说明\t${batchOf(cfg).name}；映射${batchOf(cfg).map.join("/")}；种子1000+137×日序号`,
     `参数\t数值口径\t①②逐分钟梯形近似，③秒级事件；全程结算，图表展示至${state.viewT}分`,
     `评估指标\t不干涉现状\t①分段线性模型\t②离散时间排队模型\t③蒙特卡洛模拟(${m3.runs}次均值)\t③蒙特卡洛P10~P90范围`,
     `人均排队时长(分钟)\t${baseMC.avg.toFixed(2)}\t${m1.avg.toFixed(2)}\t${m2.avg.toFixed(2)}\t${m3.avg.toFixed(2)}\t${m3.avgLo.toFixed(2)}~${m3.avgHi.toFixed(2)}`,
@@ -1244,10 +1200,10 @@ function buildTsvText() {
     `最高峰同时排队(人)\t${Math.round(baseMC.maxQ)}\t${Math.round(m1.maxQ)}\t${Math.round(m2.maxQ)}\t${Math.round(m3.maxQ)}\t-`,
     `白排队换队(人/天)\t${baseMC.wasted.toFixed(1)}\t0\t0\t${m3.wasted.toFixed(1)}\t-`,
     ``,
-    `错开间隔扫描(分钟)\t①分段线性-人均排队\t②离散时间排队-人均排队\t③蒙特卡洛-人均排队\t③吃饭时间不够人数`,
-    ...gaps.map((g, i) => `${g}\t${sw1[i].toFixed(2)}\t${sw2[i].toFixed(2)}\t${sw3[i].toFixed(2)}\t${Math.round(swShort[i])}`),
-    "", "分批方式\t间隔\t铃声次数\t下课跨度\t人均排队\t每日P90均值\t峰值人数\t吃饭不足人数",
-    ...state.comparisons.map(({b,result:r})=>`${b.name}\t${b.gap}\t${Math.max(...b.map)+1}\t${Math.max(...b.map)*b.gap}\t${r.avg.toFixed(2)}\t${r.p90.toFixed(2)}\t${Math.round(r.maxQ)}\t${Math.round(r.short)}`)
+    `错开间隔扫描(分钟)\t①分段线性-人均排队\t②离散时间排队-人均排队\t③蒙特卡洛-人均排队`,
+    ...gaps.map((g, i) => `${g}\t${sw1[i].toFixed(2)}\t${sw2[i].toFixed(2)}\t${sw3[i].toFixed(2)}`),
+    "", "分批方式\t间隔\t铃声次数\t下课跨度\t人均排队\t峰值人数",
+    ...state.comparisons.map(({b,result:r})=>`${b.name}\t${b.gap}\t${Math.max(...b.map)+1}\t${Math.max(...b.map)*b.gap}\t${r.avg.toFixed(2)}\t${Math.round(r.maxQ)}`)
   ];
   return lines.join("\n");
 }
